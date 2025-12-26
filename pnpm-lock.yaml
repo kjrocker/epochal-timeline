@@ -20,6 +20,9 @@ importers:
       '@tanstack/solid-router-devtools':
         specifier: ^1.131.35
         version: 1.131.35(@tanstack/router-core@1.131.35)(@tanstack/solid-router@1.131.35(solid-js@1.9.9))(csstype@3.1.3)(solid-js@1.9.9)(tiny-invariant@1.3.3)
+      epochal:
+        specifier: 2.0.0
+        version: 2.0.0
       postcss:
         specifier: ^8.5.6
         version: 8.5.6
@@ -803,6 +806,9 @@ packages:
   csstype@3.1.3:
     resolution: {integrity: sha512-M1uQkMl8rQK/szD0LNhtqxIPLpimGm8sOBwU7lLnCpSbTyY3yeU1Vc7l4KT5zT4s/yOxHH5O7tIuuLOCnLADRw==}
 
+  date-fns@3.6.0:
+    resolution: {integrity: sha512-fRHTG8g/Gif+kSh50gaGEdToemgfj74aRX3swtiouboip5JDLAyDE9F11nHMIcvOaXeOC6D7SpNhi7uFyB7Uww==}
+
   debug@4.4.1:
     resolution: {integrity: sha512-KcKCqiftBJcZr++7ykoDIEwSa3XWowTfNPo92BYxjXiyYEVrUQh2aLyhxBCwww+heortUFxEJYcRzosstTEBYQ==}
     engines: {node: '>=6.0'}
@@ -830,6 +836,9 @@ packages:
   entities@6.0.1:
     resolution: {integrity: sha512-aN97NXWF6AWBTahfVOIrB/NShkzi5H7F9r1s9mD3cDj4Ko5f2qhhVoYMibXF7GlLveb/D2ioWay8lxI97Ven3g==}
     engines: {node: '>=0.12'}
+
+  epochal@2.0.0:
+    resolution: {integrity: sha512-fmWjmuKCFvetsZ1HRwUIS2gUXN0IWdOlyxOs/y7FOmJajR92H2m04A6woSz5BJZULapKBPzz/8q0RXr4B4KGxg==}
 
   esbuild@0.25.11:
     resolution: {integrity: sha512-KohQwyzrKTQmhXDW1PjCv3Tyspn9n5GcY2RTDqeORIdIJY8yKIF7sTSopFmn/wpMPW4rdPXI0UE5LJLuq3bx0Q==}
@@ -1979,6 +1988,8 @@ snapshots:
 
   csstype@3.1.3: {}
 
+  date-fns@3.6.0: {}
+
   debug@4.4.1:
     dependencies:
       ms: 2.1.3
@@ -1995,6 +2006,10 @@ snapshots:
       tapable: 2.2.3
 
   entities@6.0.1: {}
+
+  epochal@2.0.0:
+    dependencies:
+      date-fns: 3.6.0
 
   esbuild@0.25.11:
     optionalDependencies:

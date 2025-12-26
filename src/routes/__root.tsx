@@ -27,29 +27,31 @@ function RootComponent() {
           Home
         </Link>{' '}
         <Link
-          to="/posts"
+          // @ts-expect-error
+          to="/about"
           activeProps={{
             class: 'font-bold',
           }}
         >
-          Posts
-        </Link>{' '}
-        <Link
-          to="/layout-a"
-          activeProps={{
-            class: 'font-bold',
-          }}
-        >
-          Layout
+          About
         </Link>{' '}
         <Link
           // @ts-expect-error
-          to="/this-route-does-not-exist"
+          to="/contact"
           activeProps={{
             class: 'font-bold',
           }}
         >
-          This Route Does Not Exist
+          Contact
+        </Link>{' '}
+        <Link
+          // @ts-expect-error
+          to="/blog"
+          activeProps={{
+            class: 'font-bold',
+          }}
+        >
+          Blog
         </Link>
       </div>
       <hr />
