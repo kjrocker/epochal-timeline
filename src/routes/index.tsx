@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { createResource, For } from "solid-js";
+import { createResource, For, Show } from "solid-js";
 import { loadPeople } from "../data/people";
 import { TimelineSVG } from "../components/timeline-svg";
 import { TimelineContent } from "../components/timeline-content";
@@ -10,15 +10,29 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const [people] = createResource(() => loadPeople());
+  const max = Math.max(
+    ...(people() ?? []).map((person) => person.end.getTime())
+  );
+  const min = Math.min(
+    ...(people() ?? []).map((person) => person.start.getTime())
+  );
+
   return (
     <div class="p-2 font-red">
       <h3>Welcome Home!</h3>
       <TimelineSVG>
-        <TimelineContent />
+        <Show when={people()}>
+          {(people) => {
+            return (
+              <TimelineContent
+                max={new Date(max)}
+                min={new Date(min)}
+                people={people()}
+              />
+            );
+          }}
+        </Show>
       </TimelineSVG>
-      <For each={people()}>
-        {(item) => <span class="block">{item.name}</span>}
-      </For>
     </div>
   );
 }
