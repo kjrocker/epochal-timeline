@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//home/kevin/.config/nvim/**)",
+      "Read(//home/kevin/.dotfiles/nvim/.config/nvim/**)",
+      "Read(//home/kevin/.local/share/nvim/lazy/NvChad/**)",
+      "Read(//home/kevin/.local/share/nvim/**)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
