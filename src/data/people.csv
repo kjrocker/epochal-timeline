@@ -1,20 +1,20 @@
-Name,Born,Died,Description,Wikipedia
-Maximilien Robespierre,1758,1794,French lawyer and revolutionary leader; key figure in the Reign of Terror,https://en.wikipedia.org/wiki/Maximilien_Robespierre
-Georges Danton,1759,1794,Leading figure in the French Revolution; founder of the Cordeliers Club,https://en.wikipedia.org/wiki/Georges_Danton
-Jean-Paul Marat,1743,1793,Revolutionary journalist and politician; assassinated by Charlotte Corday,https://en.wikipedia.org/wiki/Jean-Paul_Marat
-Louis XVI,1754,1793,King of France; executed by guillotine during the Revolution,https://en.wikipedia.org/wiki/Louis_XVI
-Marie Antoinette,1755,1793,Queen of France; wife of Louis XVI; executed during the Revolution,https://en.wikipedia.org/wiki/Marie_Antoinette
-Napoleon Bonaparte,1769,1821,Military general who rose to power during the Revolution; later Emperor of France,https://en.wikipedia.org/wiki/Napoleon
-Marquis de Lafayette,1757,1834,French aristocrat and military officer; fought in both American and French Revolutions,https://en.wikipedia.org/wiki/Gilbert_du_Motier_Marquis_de_Lafayette
-Charlotte Corday,1768,1793,Girondin sympathizer who assassinated Jean-Paul Marat,https://en.wikipedia.org/wiki/Charlotte_Corday
-Louis Antoine de Saint-Just,1767,1794,Revolutionary leader and close ally of Robespierre,https://en.wikipedia.org/wiki/Louis_Antoine_de_Saint-Just
-Camille Desmoulins,1760,1794,Journalist and revolutionary; played key role in storming of the Bastille,https://en.wikipedia.org/wiki/Camille_Desmoulins
-Jacques Hébert,1757,1794,Radical journalist and politician; leader of the extremist Hébertists,https://en.wikipedia.org/wiki/Jacques_Hébert
-Jacques Pierre Brissot,1754,1793,Leader of the Girondin faction during the Revolution,https://en.wikipedia.org/wiki/Jacques_Pierre_Brissot
-Olympe de Gouges,1748,1793,Playwright and political activist; author of Declaration of the Rights of Woman,https://en.wikipedia.org/wiki/Olympe_de_Gouges
-Emmanuel Joseph Sieyès,1748,1836,Clergyman and political writer; author of What is the Third Estate?,https://en.wikipedia.org/wiki/Emmanuel_Joseph_Sieyès
-Jean-Baptiste Carrier,1756,1794,Revolutionary known for brutal suppression of counter-revolutionaries in Nantes,https://en.wikipedia.org/wiki/Jean-Baptiste_Carrier
-George Washington,1732,1799,First President of the United States; Commander of Continental Army,https://en.wikipedia.org/wiki/George_Washington
-Jane Austen,1775,1817,English novelist known for works including Pride and Prejudice and Emma,https://en.wikipedia.org/wiki/Jane_Austen
-Wolfgang Amadeus Mozart,1756,1791,Prolific and influential Austrian composer of the Classical period,https://en.wikipedia.org/wiki/Wolfgang_Amadeus_Mozart
-Ludwig van Beethoven,1770,1827,German composer and pianist; crucial figure in transition to Romantic era,https://en.wikipedia.org/wiki/Ludwig_van_Beethoven
+Name,Born,Died,Description,Wikipedia,IsRevolution
+Maximilien Robespierre,1758,1794,French lawyer and revolutionary leader; key figure in the Reign of Terror,https://en.wikipedia.org/wiki/Maximilien_Robespierre,true
+Georges Danton,1759,1794,Leading figure in the French Revolution; founder of the Cordeliers Club,https://en.wikipedia.org/wiki/Georges_Danton,true
+Jean-Paul Marat,1743,1793,Revolutionary journalist and politician; assassinated by Charlotte Corday,https://en.wikipedia.org/wiki/Jean-Paul_Marat,true
+Louis XVI,1754,1793,King of France; executed by guillotine during the Revolution,https://en.wikipedia.org/wiki/Louis_XVI,true
+Marie Antoinette,1755,1793,Queen of France; wife of Louis XVI; executed during the Revolution,https://en.wikipedia.org/wiki/Marie_Antoinette,true
+Napoleon Bonaparte,1769,1821,Military general who rose to power during the Revolution; later Emperor of France,https://en.wikipedia.org/wiki/Napoleon,true
+Marquis de Lafayette,1757,1834,French aristocrat and military officer; fought in both American and French Revolutions,https://en.wikipedia.org/wiki/Gilbert_du_Motier_Marquis_de_Lafayette,true
+Charlotte Corday,1768,1793,Girondin sympathizer who assassinated Jean-Paul Marat,https://en.wikipedia.org/wiki/Charlotte_Corday,true
+Louis Antoine de Saint-Just,1767,1794,Revolutionary leader and close ally of Robespierre,https://en.wikipedia.org/wiki/Louis_Antoine_de_Saint-Just,true
+Camille Desmoulins,1760,1794,Journalist and revolutionary; played key role in storming of the Bastille,https://en.wikipedia.org/wiki/Camille_Desmoulins,true
+Jacques Hébert,1757,1794,Radical journalist and politician; leader of the extremist Hébertists,https://en.wikipedia.org/wiki/Jacques_Hébert,true
+Jacques Pierre Brissot,1754,1793,Leader of the Girondin faction during the Revolution,https://en.wikipedia.org/wiki/Jacques_Pierre_Brissot,true
+Olympe de Gouges,1748,1793,Playwright and political activist; author of Declaration of the Rights of Woman,https://en.wikipedia.org/wiki/Olympe_de_Gouges,true
+Emmanuel Joseph Sieyès,1748,1836,Clergyman and political writer; author of What is the Third Estate?,https://en.wikipedia.org/wiki/Emmanuel_Joseph_Sieyès,true
+Jean-Baptiste Carrier,1756,1794,Revolutionary known for brutal suppression of counter-revolutionaries in Nantes,https://en.wikipedia.org/wiki/Jean-Baptiste_Carrier,true
+George Washington,1732,1799,First President of the United States; Commander of Continental Army,https://en.wikipedia.org/wiki/George_Washington,false
+Jane Austen,1775,1817,English novelist known for works including Pride and Prejudice and Emma,https://en.wikipedia.org/wiki/Jane_Austen,false
+Wolfgang Amadeus Mozart,1756,1791,Prolific and influential Austrian composer of the Classical period,https://en.wikipedia.org/wiki/Wolfgang_Amadeus_Mozart,false
+Ludwig van Beethoven,1770,1827,German composer and pianist; crucial figure in transition to Romantic era,https://en.wikipedia.org/wiki/Ludwig_van_Beethoven,false

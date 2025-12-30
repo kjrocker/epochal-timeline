@@ -7,7 +7,7 @@
 export const TIMELINE_HEIGHT = 800;
 
 // Very large width for horizontal scrolling through time
-export const TIMELINE_WIDTH = 5000;
+export const TIMELINE_WIDTH = 2000;
 
 // Padding for the SVG content
 export const TIMELINE_PADDING = 20;

@@ -1,5 +1,6 @@
 import { For } from "solid-js";
-import { scaleUtc } from "d3-scale";
+import { scaleUtc, scaleOrdinal } from "d3-scale";
+import { schemeCategory10 } from "d3-scale-chromatic";
 import { TIMELINE_HEIGHT, TIMELINE_WIDTH, TIMELINE_PADDING } from "./constants";
 import { People } from "../data/people";
 
@@ -8,6 +9,8 @@ interface TimelineProps {
   min: Date;
   people: People;
 }
+
+const color = scaleOrdinal(schemeCategory10);
 
 /**
  * TimelineContent - Renders the content inside the timeline SVG
@@ -34,13 +37,14 @@ export function TimelineContent(props: TimelineProps) {
       <For each={props.people}>
         {(person, idx) => {
           const width = x(person.end) - x(person.start);
-          const height = 10;
+          const height = 20;
           return (
             <rect
               x={x(person.start)}
-              y={idx() * height}
+              y={idx() * (height + 2) + TIMELINE_PADDING}
               height={height}
               width={width}
+              fill={color(idx().toString())}
             />
           );
         }}

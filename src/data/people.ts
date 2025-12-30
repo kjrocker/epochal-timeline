@@ -9,6 +9,7 @@ const PersonSchema = z.object({
   died: z.string().min(1),
   description: z.string().min(1),
   wikipedia: z.string().url(),
+  isRevolution: z.boolean(),
   start: z.date(),
   end: z.date(),
 });
@@ -22,7 +23,7 @@ export type People = z.infer<typeof PeopleSchema>;
 
 /**
  * Simple CSV parser for the people data
- * Assumes CSV format: Name,Born,Died,Description,Wikipedia
+ * Assumes CSV format: Name,Born,Died,Description,Wikipedia,IsRevolution
  */
 function parseCSV(csvText: string): unknown[] {
   const lines = csvText.trim().split("\n");
@@ -35,7 +36,7 @@ function parseCSV(csvText: string): unknown[] {
     .map((line) => {
       // Simple CSV parsing - splits on comma
       // Note: This assumes no commas within fields
-      const [name, born, died, description, wikipedia] = line.split(",");
+      const [name, born, died, description, wikipedia, isRevolution] = line.split(",");
 
       // Convert whatever birth/death strings are present to exact dates
       const bornResult = epochize(born);
@@ -47,6 +48,7 @@ function parseCSV(csvText: string): unknown[] {
         died: died?.trim(),
         description: description?.trim(),
         wikipedia: wikipedia?.trim(),
+        isRevolution: isRevolution?.trim().toLowerCase() === "true",
         start: bornResult ? bornResult[0] : null,
         end: diedResult ? diedResult[1] : null,
       };

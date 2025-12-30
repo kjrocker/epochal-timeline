@@ -10,12 +10,6 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const [people] = createResource(() => loadPeople());
-  const max = Math.max(
-    ...(people() ?? []).map((person) => person.end.getTime())
-  );
-  const min = Math.min(
-    ...(people() ?? []).map((person) => person.start.getTime())
-  );
 
   return (
     <div class="p-2 font-red">
@@ -23,6 +17,12 @@ function Home() {
       <TimelineSVG>
         <Show when={people()}>
           {(people) => {
+            const max = Math.max(
+              ...people().map((person) => person.end.getTime())
+            );
+            const min = Math.min(
+              ...people().map((person) => person.start.getTime())
+            );
             return (
               <TimelineContent
                 max={new Date(max)}
