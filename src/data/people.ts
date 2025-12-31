@@ -36,7 +36,8 @@ function parseCSV(csvText: string): unknown[] {
     .map((line) => {
       // Simple CSV parsing - splits on comma
       // Note: This assumes no commas within fields
-      const [name, born, died, description, wikipedia, isRevolution] = line.split(",");
+      const [name, born, died, description, wikipedia, isRevolution] =
+        line.split(",");
 
       // Convert whatever birth/death strings are present to exact dates
       const bornResult = epochize(born);
@@ -60,7 +61,7 @@ function parseCSV(csvText: string): unknown[] {
  * @returns Validated array of Person objects
  * @throws ZodError if validation fails
  */
-export async function loadPeople(): Promise<People> {
+export function loadPeople(): People {
   // Parse the CSV
   const rawData = parseCSV(peopleCSV);
 
@@ -74,9 +75,9 @@ export async function loadPeople(): Promise<People> {
  * Loads people data with error handling
  * @returns Validated data or null if parsing/validation fails
  */
-export async function loadPeopleSafe(): Promise<People | null> {
+export function loadPeopleSafe(): People | null {
   try {
-    return await loadPeople();
+    return loadPeople();
   } catch (error) {
     console.error("Failed to load people data:", error);
     return null;

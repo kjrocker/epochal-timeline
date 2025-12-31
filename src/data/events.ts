@@ -35,7 +35,8 @@ function parseCSV(csvText: string): unknown[] {
     .map((line) => {
       // Simple CSV parsing - splits on comma
       // Note: This assumes no commas within fields
-      const [name, date, description, wikipedia, isRevolution] = line.split(",");
+      const [name, date, description, wikipedia, isRevolution] =
+        line.split(",");
 
       // Convert date string to date range using epochize
       const dateResult = epochize(date);
@@ -57,7 +58,7 @@ function parseCSV(csvText: string): unknown[] {
  * @returns Validated array of Event objects
  * @throws ZodError if validation fails
  */
-export async function loadEvents(): Promise<Events> {
+export function loadEvents(): Events {
   // Parse the CSV
   const rawData = parseCSV(eventsCSV);
 
@@ -71,9 +72,9 @@ export async function loadEvents(): Promise<Events> {
  * Loads events data with error handling
  * @returns Validated data or null if parsing/validation fails
  */
-export async function loadEventsSafe(): Promise<Events | null> {
+export function loadEventsSafe(): Events | null {
   try {
-    return await loadEvents();
+    return loadEvents();
   } catch (error) {
     console.error("Failed to load events data:", error);
     return null;
