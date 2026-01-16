@@ -9,7 +9,7 @@ export const createRows = <T extends { start: Date; end: Date }>(
   }
 
   // Sort items by start date
-  const sorted = [...data].sort((a, b) => a.start.getTime() - b.start.getTime());
+  const sorted = data.toSorted((a, b) => a.start.getTime() - b.start.getTime());
 
   // Track the end time of the last item placed in each row
   const rowEndTimes: number[] = [];
