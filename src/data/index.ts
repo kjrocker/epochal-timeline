@@ -1,5 +1,6 @@
 import { loadPeople } from "./people";
 import { loadEvents } from "./events";
+import { loadPeriods } from "./periods";
 import { createRows } from "../lib/create-rows";
 import { filterShortEvents } from "../lib/filter-short-events";
 
@@ -29,7 +30,10 @@ export const getEvents = async () => {
   };
 };
 
-export const getData = async () => {
+/**
+ * Load French Revolution data (original dataset)
+ */
+export const getFrenchRevolution = async () => {
   const events = loadEvents();
   const min = getMinDate(events);
   const max = getMaxDate(events);
@@ -42,3 +46,22 @@ export const getData = async () => {
     people: createRows(loadPeople()),
   };
 };
+
+/**
+ * Load global historical periods data
+ */
+export const getGlobalData = async () => {
+  const periods = loadPeriods();
+  const min = getMinDate(periods);
+  const max = getMaxDate(periods);
+  return {
+    min,
+    max,
+    periods: createRows(periods),
+  };
+};
+
+/**
+ * @deprecated Use getFrenchRevolution() instead
+ */
+export const getData = getFrenchRevolution;

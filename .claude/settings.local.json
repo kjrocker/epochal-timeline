@@ -7,7 +7,13 @@
       "Read(//home/kevin/.local/share/nvim/**)",
       "Bash(pnpm test:*)",
       "Bash(node:*)",
-      "Bash(TZ=UTC pnpm test:*)"
+      "Bash(TZ=UTC pnpm test:*)",
+      "WebFetch(domain:en.wikipedia.org)",
+      "Bash(pnpm run build:*)",
+      "Bash(pnpm run dev)",
+      "Bash(curl:*)",
+      "Bash(python3:*)",
+      "WebFetch(domain:www.mediawiki.org)"
     ],
     "deny": [],
     "ask": []

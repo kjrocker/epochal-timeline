@@ -2,18 +2,18 @@ import { createFileRoute } from "@tanstack/solid-router";
 import { createResource, For, Show } from "solid-js";
 import { TimelineSVG } from "../components/timeline-svg";
 import { TimelineContent } from "../components/timeline-content";
-import { getData } from "../data";
+import { getGlobalData } from "../data";
 
 export const Route = createFileRoute("/")({
   component: Home,
 });
 
 function Home() {
-  const [data] = createResource(() => getData());
+  const [data] = createResource(() => getGlobalData());
 
   return (
     <div class="p-2 font-red">
-      <h3>Welcome Home!</h3>
+      <h3>Global Historical Periods</h3>
       <TimelineSVG>
         <Show when={data()}>
           {(data) => {
@@ -22,9 +22,7 @@ function Home() {
                 max={data().max}
                 min={data().min}
                 sections={[
-                  { type: "point", data: data().points },
-                  { type: "bar", data: data().events },
-                  { type: "bar", data: data().people },
+                  { type: "bar", data: data().periods },
                 ]}
               />
             );

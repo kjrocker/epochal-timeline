@@ -17,10 +17,15 @@ const __dirname = dirname(__filename);
 
 // Configuration
 const CONFIG = {
-  userAgent: 'HistoricalPeriodsDataset/1.0 (Educational Project; https://github.com/yourproject)',
-  rateLimit: 1000, // milliseconds between requests
+  // User-Agent following Wikipedia's policy: https://meta.wikimedia.org/wiki/User-Agent_policy
+  // Format: clientname/version (contact) framework/version
+  userAgent: 'HistoricalPeriodsDataset/1.0 (Educational research project; contact via GitHub) kjrocker/epochal',
+  rateLimit: 1000, // milliseconds between requests (1 req/sec, respects Wikipedia etiquette)
   cacheDir: join(__dirname, '.cache'),
-  apiEndpoint: 'https://en.wikipedia.org/w/api.php'
+  // Use REST API as primary (better structured data)
+  restApiEndpoint: 'https://en.wikipedia.org/api/rest_v1/page/summary',
+  // Action API as fallback
+  actionApiEndpoint: 'https://en.wikipedia.org/w/api.php'
 };
 
 // Simple cache manager
@@ -102,9 +107,50 @@ class WikipediaFetcher {
   }
 
   /**
-   * Fetch page info from Wikipedia API
+   * Fetch page info from Wikipedia REST API (preferred method)
+   * Returns standardized summary data with title, description, extract
    */
-  async fetchPageInfo(title) {
+  async fetchPageInfoREST(title) {
+    // Convert title to URL-safe format
+    const encodedTitle = encodeURIComponent(title.replace(/ /g, '_'));
+    const url = `${this.config.restApiEndpoint}/${encodedTitle}`;
+
+    // Check cache first
+    const cached = await this.cache.get(url);
+    if (cached) {
+      return { data: cached, source: 'cache' };
+    }
+
+    // Rate limit
+    await this.rateLimiter.wait();
+
+    // Fetch from REST API
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': this.config.userAgent,
+        'Accept': 'application/json'
+      }
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        return { data: null, source: 'rest', error: 'not_found' };
+      }
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    // Cache the response
+    await this.cache.set(url, data);
+
+    return { data, source: 'rest' };
+  }
+
+  /**
+   * Fetch page info from Wikipedia Action API (fallback method)
+   */
+  async fetchPageInfoAction(title) {
     const params = new URLSearchParams({
       action: 'query',
       format: 'json',
@@ -117,12 +163,12 @@ class WikipediaFetcher {
       redirects: 1
     });
 
-    const url = `${this.config.apiEndpoint}?${params}`;
+    const url = `${this.config.actionApiEndpoint}?${params}`;
 
     // Check cache first
     const cached = await this.cache.get(url);
     if (cached) {
-      return cached;
+      return { data: cached, source: 'cache' };
     }
 
     // Rate limit
@@ -144,17 +190,53 @@ class WikipediaFetcher {
     // Cache the response
     await this.cache.set(url, data);
 
-    return data;
+    return { data, source: 'action' };
   }
 
   /**
    * Validate a Wikipedia URL
-   * Returns: { valid: boolean, exists: boolean, redirect: string|null, title: string, extract: string }
+   * Uses REST API as primary method, falls back to Action API if needed
+   * Returns: { valid: boolean, exists: boolean, redirect: string|null, title: string, extract: string, description: string }
    */
   async validateUrl(url) {
     try {
       const title = this.extractPageTitle(url);
-      const data = await this.fetchPageInfo(title);
+
+      // Try REST API first (preferred - better structured data)
+      const restResult = await this.fetchPageInfoREST(title);
+
+      if (restResult.error === 'not_found') {
+        return {
+          valid: true,
+          exists: false,
+          redirect: null,
+          title: title,
+          extract: null,
+          description: null,
+          error: 'Page does not exist'
+        };
+      }
+
+      if (restResult.data) {
+        // REST API successful - extract data
+        const data = restResult.data;
+
+        return {
+          valid: true,
+          exists: true,
+          redirect: data.titles?.normalized !== data.titles?.canonical ? data.titles.normalized : null,
+          title: data.title,
+          extract: data.extract || null,
+          description: data.description || null,
+          canonicalUrl: data.content_urls?.desktop?.page || url,
+          pageId: data.pageid,
+          timestamp: data.timestamp
+        };
+      }
+
+      // Fallback to Action API if REST fails
+      const actionResult = await this.fetchPageInfoAction(title);
+      const data = actionResult.data;
 
       const pages = data.query?.pages;
       if (!pages) {
@@ -164,6 +246,7 @@ class WikipediaFetcher {
           redirect: null,
           title: title,
           extract: null,
+          description: null,
           error: 'Invalid API response'
         };
       }
@@ -178,6 +261,7 @@ class WikipediaFetcher {
           redirect: null,
           title: title,
           extract: null,
+          description: null,
           error: 'Page does not exist'
         };
       }
@@ -191,6 +275,7 @@ class WikipediaFetcher {
         redirect: redirect ? redirect.to : null,
         title: page.title,
         extract: page.extract || null,
+        description: null,
         canonicalUrl: page.canonicalurl || url,
         pageId: page.pageid
       };
@@ -201,6 +286,7 @@ class WikipediaFetcher {
         redirect: null,
         title: null,
         extract: null,
+        description: null,
         error: error.message
       };
     }
