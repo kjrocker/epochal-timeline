@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/solid-router";
 import { createResource, For, Show } from "solid-js";
 import { TimelineSVG } from "../components/timeline-svg";
-import { TimelineContent } from "../components/timeline-content";
+import { BarSection, TimelineContent } from "../components/timeline-content";
 import { getGlobalData } from "../data";
+import { Continent, Period } from "../data/periods";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -21,9 +22,13 @@ function Home() {
               <TimelineContent
                 max={data().max}
                 min={data().min}
-                sections={[
-                  { type: "bar", data: data().periods },
-                ]}
+                sections={Object.entries(data().periods).map(
+                  (entry): BarSection => ({
+                    type: "bar",
+                    label: entry[0],
+                    data: entry[1],
+                  })
+                )}
               />
             );
           }}

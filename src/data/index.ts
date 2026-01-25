@@ -1,8 +1,11 @@
-import { loadPeople } from "./people";
-import { loadEvents } from "./events";
 import { loadPeriods } from "./periods";
 import { createRows } from "../lib/create-rows";
 import { filterShortEvents } from "../lib/filter-short-events";
+import { map } from "ramda";
+import {
+  groupEventsByContinent,
+  groupEventsByFirstContinent,
+} from "../lib/group-events";
 
 const getMinDate = <T extends { start: Date }>(items: T[]): Date => {
   return new Date(Math.min(...items.map((item) => item.start.getTime())));
@@ -10,41 +13,6 @@ const getMinDate = <T extends { start: Date }>(items: T[]): Date => {
 
 const getMaxDate = <T extends { end: Date }>(items: T[]): Date => {
   return new Date(Math.max(...items.map((item) => item.end.getTime())));
-};
-
-export const getPeople = async () => {
-  const people = loadPeople();
-  return {
-    min: getMinDate(people),
-    max: getMaxDate(people),
-    data: createRows(people),
-  };
-};
-
-export const getEvents = async () => {
-  const events = loadEvents();
-  return {
-    min: getMinDate(events),
-    max: getMaxDate(events),
-    data: createRows(events),
-  };
-};
-
-/**
- * Load French Revolution data (original dataset)
- */
-export const getFrenchRevolution = async () => {
-  const events = loadEvents();
-  const min = getMinDate(events);
-  const max = getMaxDate(events);
-  const [shortEvents, longEvents] = filterShortEvents(events, { min, max });
-  return {
-    min,
-    max,
-    points: shortEvents,
-    events: createRows(longEvents),
-    people: createRows(loadPeople()),
-  };
 };
 
 /**
@@ -57,11 +25,6 @@ export const getGlobalData = async () => {
   return {
     min,
     max,
-    periods: createRows(periods),
+    periods: map(createRows, groupEventsByFirstContinent(periods)),
   };
 };
-
-/**
- * @deprecated Use getFrenchRevolution() instead
- */
-export const getData = getFrenchRevolution;
