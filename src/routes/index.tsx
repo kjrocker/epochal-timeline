@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { createResource, For, Show } from "solid-js";
+import { createResource, Show } from "solid-js";
 import { TimelineSVG } from "../components/timeline-svg";
-import { BarSection, TimelineContent } from "../components/timeline-content";
+import { TimelineContent } from "../components/timeline-content";
 import { getGlobalData } from "../data";
-import { Continent, Period } from "../data/periods";
+import { BarSection } from "../components/timeline-bar-section";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -27,7 +27,7 @@ function Home() {
                     type: "bar",
                     label: entry[0],
                     data: entry[1],
-                  })
+                  }),
                 )}
               />
             );
