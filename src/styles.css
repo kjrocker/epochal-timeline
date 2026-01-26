@@ -1,2 +1,13 @@
 @import 'tailwindcss';
 
+/* SVG Focus styles for accessibility */
+svg g[tabindex="0"]:focus {
+  outline: none;
+}
+
+svg g[tabindex="0"]:focus .timeline-bar,
+svg g[tabindex="0"]:focus-visible .timeline-bar {
+  stroke: #1d4ed8;
+  stroke-width: 3;
+}
+

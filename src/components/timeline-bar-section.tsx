@@ -1,6 +1,12 @@
 import { ScaleTime } from "d3-scale";
 import { For } from "solid-js";
-import { BLOCK_HEIGHT, colorScale, SECTION_HEADER_PADDING } from "./constants";
+import {
+  BAR_GAP,
+  BLOCK_HEIGHT,
+  colorScale,
+  LABEL_PADDING,
+  SECTION_HEADER_PADDING,
+} from "./constants";
 
 export interface BarSection {
   type: "bar";
@@ -9,11 +15,20 @@ export interface BarSection {
 }
 
 export const getTotalHeight = (section: BarSection) =>
-  section.data.length * (BLOCK_HEIGHT + 2) + SECTION_HEADER_PADDING;
+  section.data.length * (BLOCK_HEIGHT + BAR_GAP) + SECTION_HEADER_PADDING;
 
 export const getItemStartY = (index: number, startHeight: number) => {
-  return SECTION_HEADER_PADDING + index * (BLOCK_HEIGHT + 2) + startHeight;
+  return SECTION_HEADER_PADDING + index * (BLOCK_HEIGHT + BAR_GAP) + startHeight;
 };
+
+/** Format a date for screen reader announcement */
+function formatDateForA11y(date: Date): string {
+  const year = date.getFullYear();
+  if (year < 0) {
+    return `${Math.abs(year)} BCE`;
+  }
+  return `${year} CE`;
+}
 
 export const BarSectionRenderer = (props: {
   x: ScaleTime<number, number, never>;
@@ -22,37 +37,86 @@ export const BarSectionRenderer = (props: {
   startHeight: number;
 }) => {
   return (
-    <>
+    <g role="group" aria-label={`${props.label} region`}>
       <line
         x1={1}
         x2={100000}
         y1={props.startHeight}
         y2={props.startHeight}
-        stroke="black"
+        stroke="#e5e7eb"
+        aria-hidden="true"
       />
 
       <For each={props.data}>
         {(row, idx) => (
           <For each={row}>
-            {(person) => {
+            {(item) => {
+              const barX = () => props.x(item.start);
+              const barY = () => getItemStartY(idx(), props.startHeight);
+              const barWidth = () => props.x(item.end) - props.x(item.start);
+              const clipId = () => `clip-${item.id}`;
+              const a11yLabel = () =>
+                `${item.name}, from ${formatDateForA11y(item.start)} to ${formatDateForA11y(item.end)}`;
+
               return (
-                <rect
-                  x={props.x(person.start)}
-                  y={getItemStartY(idx(), props.startHeight)}
-                  height={BLOCK_HEIGHT}
-                  width={props.x(person.end) - props.x(person.start)}
-                  fill={colorScale(person.id)}
+                <g
+                  role="listitem"
+                  tabindex="0"
+                  aria-label={a11yLabel()}
+                  class="focus:outline-none"
                 >
-                  <title>{person.name}</title>
-                </rect>
+                  <defs>
+                    <clipPath id={clipId()}>
+                      <rect
+                        x={barX()}
+                        y={barY()}
+                        width={barWidth()}
+                        height={BLOCK_HEIGHT}
+                      />
+                    </clipPath>
+                  </defs>
+                  <rect
+                    x={barX()}
+                    y={barY()}
+                    height={BLOCK_HEIGHT}
+                    width={barWidth()}
+                    fill={colorScale(item.id)}
+                    rx={3}
+                    ry={3}
+                    class="timeline-bar"
+                  >
+                    <title>{item.name}</title>
+                  </rect>
+                  <text
+                    x={barX() + LABEL_PADDING}
+                    y={barY() + BLOCK_HEIGHT / 2}
+                    dominant-baseline="middle"
+                    font-size="11"
+                    fill="white"
+                    clip-path={`url(#${clipId()})`}
+                    style={{
+                      "text-shadow": "0 1px 2px rgba(0,0,0,0.5)",
+                      "pointer-events": "none",
+                    }}
+                    aria-hidden="true"
+                  >
+                    {item.name}
+                  </text>
+                </g>
               );
             }}
           </For>
         )}
       </For>
-      <text x={10} y={props.startHeight + BLOCK_HEIGHT}>
+      <text
+        x={10}
+        y={props.startHeight + BLOCK_HEIGHT}
+        font-weight="600"
+        font-size="14"
+        aria-hidden="true"
+      >
         {props.label}
       </text>
-    </>
+    </g>
   );
 };

@@ -13,7 +13,9 @@
       "Bash(pnpm run dev)",
       "Bash(curl:*)",
       "Bash(python3:*)",
-      "WebFetch(domain:www.mediawiki.org)"
+      "WebFetch(domain:www.mediawiki.org)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)"
     ],
     "deny": [],
     "ask": []
