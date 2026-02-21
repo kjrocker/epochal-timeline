@@ -1,13 +1,26 @@
 import { describe, it, expect } from "vitest";
 import { getTotalHeight, getItemStartY, BarSection } from "./timeline-bar-section";
 import { BLOCK_HEIGHT } from "./constants";
+import { Period, Continent } from "../data/periods";
+
+const makePeriod = (id: string): Period => ({
+  id,
+  name: `Item ${id}`,
+  startDate: "1789",
+  endDate: "1799",
+  description: "Test description",
+  wikipedia: "https://en.wikipedia.org/wiki/Test",
+  continents: [Continent.EUROPE],
+  regions: ["France"],
+  type: ["Political"],
+  start: new Date(),
+  end: new Date(),
+});
 
 const makeSection = (rowCount: number): BarSection => ({
   type: "bar",
   label: "Test",
-  data: Array.from({ length: rowCount }, (_, i) => [
-    { id: String(i), name: `Item ${i}`, start: new Date(), end: new Date() },
-  ]),
+  data: Array.from({ length: rowCount }, (_, i) => [makePeriod(String(i))]),
 });
 
 describe("height function consistency", () => {

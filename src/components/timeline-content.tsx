@@ -7,6 +7,7 @@ import {
   BarSectionRenderer,
   getTotalHeight,
 } from "./timeline-bar-section";
+import { Period } from "../data/periods";
 
 interface TimelineProps {
   max: Date;
@@ -14,6 +15,7 @@ interface TimelineProps {
   sections: BarSection[];
   width: number;
   height: number;
+  onItemClick?: (period: Period) => void;
 }
 
 /** Padding between last section and bottom axis */
@@ -69,6 +71,7 @@ export function TimelineContent(props: TimelineProps) {
               label={section.label}
               data={section.data}
               startHeight={height}
+              onItemClick={props.onItemClick}
             />
           );
         }}

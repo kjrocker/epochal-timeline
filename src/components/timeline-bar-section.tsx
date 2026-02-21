@@ -7,11 +7,12 @@ import {
   LABEL_PADDING,
   SECTION_HEADER_PADDING,
 } from "./constants";
+import { Period } from "../data/periods";
 
 export interface BarSection {
   type: "bar";
   label: string;
-  data: { id: string; name: string; start: Date; end: Date }[][];
+  data: Period[][];
 }
 
 export const getTotalHeight = (section: BarSection) =>
@@ -33,8 +34,9 @@ function formatDateForA11y(date: Date): string {
 export const BarSectionRenderer = (props: {
   x: ScaleTime<number, number, never>;
   label: string;
-  data: { id: string; name: string; start: Date; end: Date }[][];
+  data: Period[][];
   startHeight: number;
+  onItemClick?: (period: Period) => void;
 }) => {
   return (
     <g role="group" aria-label={`${props.label} region`}>
@@ -58,12 +60,24 @@ export const BarSectionRenderer = (props: {
               const a11yLabel = () =>
                 `${item.name}, from ${formatDateForA11y(item.start)} to ${formatDateForA11y(item.end)}`;
 
+              const handleClick = () => {
+                props.onItemClick?.(item);
+              };
+              const handleKeyDown = (e: KeyboardEvent) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  props.onItemClick?.(item);
+                }
+              };
+
               return (
                 <g
                   role="listitem"
                   tabindex="0"
                   aria-label={a11yLabel()}
-                  class="focus:outline-none"
+                  class="focus:outline-none cursor-pointer"
+                  onClick={handleClick}
+                  onKeyDown={handleKeyDown}
                 >
                   <defs>
                     <clipPath id={clipId()}>

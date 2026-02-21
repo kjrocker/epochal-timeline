@@ -17,13 +17,12 @@ export function TimelineSVG(props: TimelineSVGProps) {
   const descId = "timeline-desc";
 
   return (
-    <div class="overflow-x-auto border border-gray-300 rounded">
       <svg
         width={props.width}
         height={props.height}
         viewBox={`0 0 ${props.width} ${props.height}`}
         xmlns="http://www.w3.org/2000/svg"
-        class="bg-white"
+        class="bg-white margin-x-auto"
         role="img"
         aria-labelledby={`${titleId} ${descId}`}
       >
@@ -34,6 +33,5 @@ export function TimelineSVG(props: TimelineSVGProps) {
         </desc>
         {props.children}
       </svg>
-    </div>
   );
 }
