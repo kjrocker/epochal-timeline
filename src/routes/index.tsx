@@ -29,8 +29,9 @@ function Home() {
 
   return (
     <div class="flex flex-row items-start w-full">
-      <div class="flex-1 overflow-x-auto p-2">
-        <h3 class="text-xl font-semibold mb-2 text-center">Global Historical Periods</h3>
+      <div class="flex-1 overflow-x-auto">
+        <div class="flex flex-col items-center p-2">
+        <h3 class="text-xl font-semibold mb-2">Global Historical Periods</h3>
         <Show when={data()}>
             {(data) => {
               const sections = Object.entries(data().periods).map(
@@ -62,6 +63,7 @@ function Home() {
               );
             }}
         </Show>
+        </div>
       </div>
       <PeriodDrawer period={selectedPeriod()} onClose={handleDrawerClose} />
     </div>
