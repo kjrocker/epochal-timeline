@@ -1,5 +1,5 @@
 import { ScaleTime } from "d3-scale";
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import {
   BAR_GAP,
   BLOCK_HEIGHT,
@@ -19,7 +19,9 @@ export const getTotalHeight = (section: BarSection) =>
   section.data.length * (BLOCK_HEIGHT + BAR_GAP) + SECTION_HEADER_PADDING;
 
 export const getItemStartY = (index: number, startHeight: number) => {
-  return SECTION_HEADER_PADDING + index * (BLOCK_HEIGHT + BAR_GAP) + startHeight;
+  return (
+    SECTION_HEADER_PADDING + index * (BLOCK_HEIGHT + BAR_GAP) + startHeight
+  );
 };
 
 /** Format a date for screen reader announcement */
@@ -33,6 +35,7 @@ function formatDateForA11y(date: Date): string {
 
 export const BarSectionRenderer = (props: {
   x: ScaleTime<number, number, never>;
+  index: number;
   label: string;
   data: Period[][];
   startHeight: number;
@@ -40,14 +43,16 @@ export const BarSectionRenderer = (props: {
 }) => {
   return (
     <g role="group" aria-label={`${props.label} region`}>
-      <line
-        x1={1}
-        x2={100000}
-        y1={props.startHeight}
-        y2={props.startHeight}
-        stroke="#e5e7eb"
-        aria-hidden="true"
-      />
+      <Show when={props.index !== 0}>
+        <line
+          x1={1}
+          x2={100000}
+          y1={props.startHeight}
+          y2={props.startHeight}
+          stroke="#e5e7eb"
+          aria-hidden="true"
+        />
+      </Show>
 
       <For each={props.data}>
         {(row, idx) => (
@@ -126,7 +131,7 @@ export const BarSectionRenderer = (props: {
         x={10}
         y={props.startHeight + BLOCK_HEIGHT}
         font-weight="600"
-        font-size="14"
+        font-size="18"
         aria-hidden="true"
       >
         {props.label}

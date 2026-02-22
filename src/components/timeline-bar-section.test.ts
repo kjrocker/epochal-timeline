@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { getTotalHeight, getItemStartY, BarSection } from "./timeline-bar-section";
+import {
+  getTotalHeight,
+  getItemStartY,
+  BarSection,
+} from "./timeline-bar-section";
 import { BLOCK_HEIGHT } from "./constants";
 import { Period, Continent } from "../data/periods";
 

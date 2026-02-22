@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { createResource, createSignal, Show } from "solid-js";
+import { createResource, createSignal, createMemo, Show } from "solid-js";
 import { TimelineSVG } from "../components/timeline-svg";
 import {
   TimelineContent,
@@ -18,6 +18,12 @@ export const Route = createFileRoute("/")({
 function Home() {
   const [data] = createResource(() => getGlobalData());
   const [selectedPeriod, setSelectedPeriod] = createSignal<Period | null>(null);
+
+  const allPeriods = createMemo(() => {
+    const d = data();
+    if (!d) return [];
+    return Object.values(d.periods).flat(2);
+  });
 
   const handleItemClick = (period: Period) => {
     setSelectedPeriod(period);
@@ -65,7 +71,7 @@ function Home() {
         </Show>
         </div>
       </div>
-      <PeriodDrawer period={selectedPeriod()} onClose={handleDrawerClose} />
+      <PeriodDrawer period={selectedPeriod()} onClose={handleDrawerClose} allPeriods={allPeriods()} />
     </div>
   );
 }

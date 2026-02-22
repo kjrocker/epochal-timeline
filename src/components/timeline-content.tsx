@@ -25,7 +25,7 @@ const BOTTOM_PADDING = 40;
 export function calculateTimelineHeight(sections: BarSection[]): number {
   const sectionsHeight = sections.reduce(
     (acc, section) => acc + getTotalHeight(section),
-    0
+    0,
   );
   // Top axis + sections + bottom padding + bottom axis
   return sectionsHeight + AXIS_TOTAL_HEIGHT * 2 + BOTTOM_PADDING;
@@ -40,7 +40,7 @@ export const MIN_TIMELINE_WIDTH = 2000;
 export function TimelineContent(props: TimelineProps) {
   const x = scaleUtc(
     [props.min, props.max],
-    [TIMELINE_PADDING, props.width - TIMELINE_PADDING]
+    [TIMELINE_PADDING, props.width - TIMELINE_PADDING],
   );
   return (
     <g>
@@ -68,6 +68,7 @@ export function TimelineContent(props: TimelineProps) {
           return (
             <BarSectionRenderer
               x={x}
+              index={idx()}
               label={section.label}
               data={section.data}
               startHeight={height}

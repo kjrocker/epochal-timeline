@@ -4,7 +4,10 @@ import { Period } from "../data/periods";
 interface PeriodDrawerProps {
   period: Period | null;
   onClose: () => void;
+  allPeriods: Period[];
 }
+
+const MS_PER_YEAR = 1000 * 60 * 60 * 24 * 365.25;
 
 /** Format a date for display */
 function formatDate(date: Date): string {
@@ -13,6 +16,67 @@ function formatDate(date: Date): string {
     return `${Math.abs(year)} BCE`;
   }
   return `${year} CE`;
+}
+
+function getDurationYears(start: Date, end: Date): number {
+  return (end.getTime() - start.getTime()) / MS_PER_YEAR;
+}
+
+function formatDuration(start: Date, end: Date): string {
+  const years = getDurationYears(start, end);
+  if (years >= 1) {
+    const roundedYears = Math.round(years);
+    if (roundedYears >= 100) {
+      const centuries = roundedYears / 100;
+      return `${roundedYears.toLocaleString()} years (~${centuries.toFixed(1)} centuries)`;
+    }
+    return `${roundedYears} years`;
+  }
+  const months = Math.round(years * 12);
+  return `${months} months`;
+}
+
+function getThresholdMs(period: Period): number {
+  const durationMs = period.end.getTime() - period.start.getTime();
+  return Math.min(
+    Math.max(durationMs * 0.1, 5 * MS_PER_YEAR),
+    50 * MS_PER_YEAR
+  );
+}
+
+function getOverlappingPeriods(period: Period, all: Period[]): Period[] {
+  return all.filter(
+    (other) =>
+      other.id !== period.id &&
+      other.start < period.end &&
+      other.end > period.start
+  );
+}
+
+function getNearbyBefore(period: Period, all: Period[]): Period[] {
+  const thresholdMs = getThresholdMs(period);
+  return all
+    .filter(
+      (other) =>
+        other.id !== period.id &&
+        other.end < period.start &&
+        period.start.getTime() - other.end.getTime() <= thresholdMs
+    )
+    .sort((a, b) => b.end.getTime() - a.end.getTime())
+    .slice(0, 5);
+}
+
+function getNearbyAfter(period: Period, all: Period[]): Period[] {
+  const thresholdMs = getThresholdMs(period);
+  return all
+    .filter(
+      (other) =>
+        other.id !== period.id &&
+        other.start > period.end &&
+        other.start.getTime() - period.end.getTime() <= thresholdMs
+    )
+    .sort((a, b) => a.start.getTime() - b.start.getTime())
+    .slice(0, 5);
 }
 
 export function PeriodDrawer(props: PeriodDrawerProps) {
@@ -48,18 +112,35 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
     document.removeEventListener("keydown", handleKeyDown);
   });
 
-  const isOpen = () => props.period !== null;
-
   return (
-    <aside
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="drawer-title"
-      aria-hidden={!isOpen()}
-      inert={isOpen() ? undefined : true}
-      class={`sticky top-0 h-screen flex flex-col bg-white shadow-xl overflow-hidden transition-[width] duration-200 ease-out ${isOpen() ? "w-96" : "w-0"}`}
-    >
-      <Show when={props.period}>
+    <aside class="sticky top-0 h-screen w-96 flex flex-col bg-white shadow-xl overflow-hidden">
+      <Show
+        when={props.period}
+        fallback={
+          <div class="flex-1 flex flex-col items-center justify-center p-6 text-center text-gray-500">
+            <svg
+              class="w-12 h-12 mb-4 text-gray-300"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
+            </svg>
+            <h2 class="text-base font-semibold text-gray-700 mb-2">
+              Select a Period
+            </h2>
+            <p class="text-sm leading-relaxed">
+              Click any bar on the timeline to view details about that
+              historical period, including dates, regions, and a description.
+            </p>
+          </div>
+        }
+      >
         {(period) => (
           <>
             {/* Sticky header */}
@@ -102,6 +183,18 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
                 </p>
               </section>
 
+              {/* Duration */}
+              <section>
+                <h3 class="text-sm font-medium text-gray-500 mb-1">Duration</h3>
+                <p class="text-sm">{formatDuration(period().start, period().end)}</p>
+                <p class="text-xs text-gray-500 mt-0.5">
+                  ~{(getDurationYears(period().start, period().end) / 60).toFixed(1)} lifetimes (60 years each)
+                </p>
+                <p class="text-xs text-gray-500 mt-0.5">
+                  ~{Math.round(getDurationYears(period().start, period().end) / 25)}–{Math.round(getDurationYears(period().start, period().end) / 16)} generations (16–25 years each)
+                </p>
+              </section>
+
               {/* Type tags */}
               <Show when={period().type.length > 0}>
                 <section>
@@ -133,7 +226,9 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
               {/* Regions */}
               <Show when={period().regions.length > 0}>
                 <section>
-                  <h3 class="text-sm font-medium text-gray-500 mb-1">Regions</h3>
+                  <h3 class="text-sm font-medium text-gray-500 mb-1">
+                    Regions
+                  </h3>
                   <div class="flex flex-wrap gap-1">
                     {period().regions.map((r) => (
                       <span class="px-2 py-0.5 bg-purple-100 text-purple-800 text-xs rounded-full">
@@ -153,6 +248,48 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
                   {period().description}
                 </p>
               </section>
+
+              {/* Overlapping Periods */}
+              <Show when={getOverlappingPeriods(period(), props.allPeriods).length > 0}>
+                <section>
+                  <h3 class="text-sm font-medium text-gray-500 mb-1">Overlapping Periods</h3>
+                  <div class="flex flex-wrap gap-1">
+                    {getOverlappingPeriods(period(), props.allPeriods).map((p) => (
+                      <span class="px-2 py-0.5 bg-amber-100 text-amber-800 text-xs rounded-full">
+                        {p.name}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              </Show>
+
+              {/* Began too late to see */}
+              <Show when={getNearbyBefore(period(), props.allPeriods).length > 0}>
+                <section>
+                  <h3 class="text-sm font-medium text-gray-500 mb-1">Began too late to see...</h3>
+                  <div class="flex flex-wrap gap-1">
+                    {getNearbyBefore(period(), props.allPeriods).map((p) => (
+                      <span class="px-2 py-0.5 bg-teal-100 text-teal-800 text-xs rounded-full">
+                        {p.name}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              </Show>
+
+              {/* Ended too early to see */}
+              <Show when={getNearbyAfter(period(), props.allPeriods).length > 0}>
+                <section>
+                  <h3 class="text-sm font-medium text-gray-500 mb-1">Ended too early to see...</h3>
+                  <div class="flex flex-wrap gap-1">
+                    {getNearbyAfter(period(), props.allPeriods).map((p) => (
+                      <span class="px-2 py-0.5 bg-rose-100 text-rose-800 text-xs rounded-full">
+                        {p.name}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              </Show>
 
               {/* Wikipedia link */}
               <section>

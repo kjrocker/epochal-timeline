@@ -16,7 +16,8 @@
       "WebFetch(domain:www.mediawiki.org)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(chmod +x:*)"
     ],
     "deny": [],
     "ask": []
