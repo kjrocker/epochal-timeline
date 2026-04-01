@@ -16,6 +16,7 @@ interface TimelineProps {
   width: number;
   height: number;
   onItemClick?: (period: Period) => void;
+  highlightedPeriodId?: string | null;
 }
 
 /** Padding between last section and bottom axis */
@@ -73,6 +74,7 @@ export function TimelineContent(props: TimelineProps) {
               data={section.data}
               startHeight={height}
               onItemClick={props.onItemClick}
+              highlightedPeriodId={props.highlightedPeriodId}
             />
           );
         }}

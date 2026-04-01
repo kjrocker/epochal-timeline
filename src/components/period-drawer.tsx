@@ -5,9 +5,24 @@ interface PeriodDrawerProps {
   period: Period | null;
   onClose: () => void;
   allPeriods: Period[];
+  onHighlightPeriod?: (id: string | null) => void;
+  onItemClick?: (period: Period) => void;
 }
 
 const MS_PER_YEAR = 1000 * 60 * 60 * 24 * 365.25;
+
+const THRESHOLDS = {
+  /** Minimum overlap as a fraction of either period's duration to count as "overlapping" */
+  minOverlapFraction: 0.5,
+  /** Fraction of the period's own duration used as flex for nearby sections */
+  nearbyFlexFraction: 0.02,
+  /** Fraction of period duration used for nearby threshold */
+  nearbyThresholdFraction: 0.1,
+  /** Minimum nearby threshold in years */
+  nearbyMinYears: 5,
+  /** Maximum nearby threshold in years */
+  nearbyMaxYears: 50,
+};
 
 /** Format a date for display */
 function formatDate(date: Date): string {
@@ -39,27 +54,37 @@ function formatDuration(start: Date, end: Date): string {
 function getThresholdMs(period: Period): number {
   const durationMs = period.end.getTime() - period.start.getTime();
   return Math.min(
-    Math.max(durationMs * 0.1, 5 * MS_PER_YEAR),
-    50 * MS_PER_YEAR
+    Math.max(durationMs * THRESHOLDS.nearbyThresholdFraction, THRESHOLDS.nearbyMinYears * MS_PER_YEAR),
+    THRESHOLDS.nearbyMaxYears * MS_PER_YEAR
   );
 }
 
 function getOverlappingPeriods(period: Period, all: Period[]): Period[] {
-  return all.filter(
-    (other) =>
-      other.id !== period.id &&
-      other.start < period.end &&
-      other.end > period.start
-  );
+  return all.filter((other) => {
+    if (other.id === period.id) return false;
+    const overlapStart = Math.max(period.start.getTime(), other.start.getTime());
+    const overlapEnd = Math.min(period.end.getTime(), other.end.getTime());
+    const overlapMs = overlapEnd - overlapStart;
+    if (overlapMs <= 0) return false;
+    const periodDuration = period.end.getTime() - period.start.getTime();
+    const otherDuration = other.end.getTime() - other.start.getTime();
+    return (
+      overlapMs / periodDuration >= THRESHOLDS.minOverlapFraction ||
+      overlapMs / otherDuration >= THRESHOLDS.minOverlapFraction
+    );
+  });
 }
 
 function getNearbyBefore(period: Period, all: Period[]): Period[] {
   const thresholdMs = getThresholdMs(period);
+  const flexMs = (period.end.getTime() - period.start.getTime()) * THRESHOLDS.nearbyFlexFraction;
+  const overlapping = new Set(getOverlappingPeriods(period, all).map((p) => p.id));
   return all
     .filter(
       (other) =>
         other.id !== period.id &&
-        other.end < period.start &&
+        !overlapping.has(other.id) &&
+        other.end.getTime() <= period.start.getTime() + flexMs &&
         period.start.getTime() - other.end.getTime() <= thresholdMs
     )
     .sort((a, b) => b.end.getTime() - a.end.getTime())
@@ -68,11 +93,14 @@ function getNearbyBefore(period: Period, all: Period[]): Period[] {
 
 function getNearbyAfter(period: Period, all: Period[]): Period[] {
   const thresholdMs = getThresholdMs(period);
+  const flexMs = (period.end.getTime() - period.start.getTime()) * THRESHOLDS.nearbyFlexFraction;
+  const overlapping = new Set(getOverlappingPeriods(period, all).map((p) => p.id));
   return all
     .filter(
       (other) =>
         other.id !== period.id &&
-        other.start > period.end &&
+        !overlapping.has(other.id) &&
+        other.start.getTime() >= period.end.getTime() - flexMs &&
         other.start.getTime() - period.end.getTime() <= thresholdMs
     )
     .sort((a, b) => a.start.getTime() - b.start.getTime())
@@ -255,7 +283,12 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
                   <h3 class="text-sm font-medium text-gray-500 mb-1">Overlapping Periods</h3>
                   <div class="flex flex-wrap gap-1">
                     {getOverlappingPeriods(period(), props.allPeriods).map((p) => (
-                      <span class="px-2 py-0.5 bg-amber-100 text-amber-800 text-xs rounded-full">
+                      <span
+                        class="px-2 py-0.5 bg-amber-100 text-amber-800 text-xs rounded-full cursor-pointer hover:bg-amber-200"
+                        onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
+                        onMouseLeave={() => props.onHighlightPeriod?.(null)}
+                        onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
+                      >
                         {p.name}
                       </span>
                     ))}
@@ -269,7 +302,12 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
                   <h3 class="text-sm font-medium text-gray-500 mb-1">Began too late to see...</h3>
                   <div class="flex flex-wrap gap-1">
                     {getNearbyBefore(period(), props.allPeriods).map((p) => (
-                      <span class="px-2 py-0.5 bg-teal-100 text-teal-800 text-xs rounded-full">
+                      <span
+                        class="px-2 py-0.5 bg-teal-100 text-teal-800 text-xs rounded-full cursor-pointer hover:bg-teal-200"
+                        onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
+                        onMouseLeave={() => props.onHighlightPeriod?.(null)}
+                        onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
+                      >
                         {p.name}
                       </span>
                     ))}
@@ -283,7 +321,12 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
                   <h3 class="text-sm font-medium text-gray-500 mb-1">Ended too early to see...</h3>
                   <div class="flex flex-wrap gap-1">
                     {getNearbyAfter(period(), props.allPeriods).map((p) => (
-                      <span class="px-2 py-0.5 bg-rose-100 text-rose-800 text-xs rounded-full">
+                      <span
+                        class="px-2 py-0.5 bg-rose-100 text-rose-800 text-xs rounded-full cursor-pointer hover:bg-rose-200"
+                        onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
+                        onMouseLeave={() => props.onHighlightPeriod?.(null)}
+                        onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
+                      >
                         {p.name}
                       </span>
                     ))}

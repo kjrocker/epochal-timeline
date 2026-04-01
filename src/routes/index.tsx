@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/solid-router";
+import { createFileRoute, useNavigate } from "@tanstack/solid-router";
 import { createResource, createSignal, createMemo, Show } from "solid-js";
 import { TimelineSVG } from "../components/timeline-svg";
 import {
@@ -13,11 +13,16 @@ import { PeriodDrawer } from "../components/period-drawer";
 
 export const Route = createFileRoute("/")({
   component: Home,
+  validateSearch: (search: Record<string, unknown>) => ({
+    period: (typeof search.period === "string" ? search.period : undefined) as string | undefined,
+  }),
 });
 
 function Home() {
   const [data] = createResource(() => getGlobalData());
-  const [selectedPeriod, setSelectedPeriod] = createSignal<Period | null>(null);
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const [highlightedPeriodId, setHighlightedPeriodId] = createSignal<string | null>(null);
 
   const allPeriods = createMemo(() => {
     const d = data();
@@ -25,12 +30,18 @@ function Home() {
     return Object.values(d.periods).flat(2);
   });
 
+  const selectedPeriod = createMemo(() => {
+    const id = search().period;
+    if (!id) return null;
+    return allPeriods().find((p) => p.id === id) ?? null;
+  });
+
   const handleItemClick = (period: Period) => {
-    setSelectedPeriod(period);
+    navigate({ to: "/", search: { period: period.id } });
   };
 
   const handleDrawerClose = () => {
-    setSelectedPeriod(null);
+    navigate({ to: "/", search: { period: undefined } });
   };
 
   return (
@@ -64,6 +75,7 @@ function Home() {
                     width={width}
                     height={height}
                     onItemClick={handleItemClick}
+                    highlightedPeriodId={highlightedPeriodId()}
                   />
                 </TimelineSVG>
               );
@@ -71,7 +83,7 @@ function Home() {
         </Show>
         </div>
       </div>
-      <PeriodDrawer period={selectedPeriod()} onClose={handleDrawerClose} allPeriods={allPeriods()} />
+      <PeriodDrawer period={selectedPeriod()} onClose={handleDrawerClose} allPeriods={allPeriods()} onHighlightPeriod={setHighlightedPeriodId} onItemClick={handleItemClick} />
     </div>
   );
 }

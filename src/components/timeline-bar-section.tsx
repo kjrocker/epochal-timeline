@@ -1,5 +1,5 @@
 import { ScaleTime } from "d3-scale";
-import { For, Show } from "solid-js";
+import { For, Show, createEffect, createSignal } from "solid-js";
 import {
   BAR_GAP,
   BLOCK_HEIGHT,
@@ -40,6 +40,7 @@ export const BarSectionRenderer = (props: {
   data: Period[][];
   startHeight: number;
   onItemClick?: (period: Period) => void;
+  highlightedPeriodId?: string | null;
 }) => {
   return (
     <g role="group" aria-label={`${props.label} region`}>
@@ -64,6 +65,21 @@ export const BarSectionRenderer = (props: {
               const clipId = () => `clip-${item.id}`;
               const a11yLabel = () =>
                 `${item.name}, from ${formatDateForA11y(item.start)} to ${formatDateForA11y(item.end)}`;
+
+              const isHighlighted = () => props.highlightedPeriodId === item.id;
+              const isDimmed = () =>
+                props.highlightedPeriodId != null &&
+                props.highlightedPeriodId !== item.id;
+
+              const [beaconActive, setBeaconActive] = createSignal(false);
+              let beaconTimer: ReturnType<typeof setTimeout> | undefined;
+              createEffect(() => {
+                if (isHighlighted()) {
+                  clearTimeout(beaconTimer);
+                  setBeaconActive(true);
+                  beaconTimer = setTimeout(() => setBeaconActive(false), 800);
+                }
+              });
 
               const handleClick = () => {
                 props.onItemClick?.(item);
@@ -102,10 +118,27 @@ export const BarSectionRenderer = (props: {
                     fill={colorScale(item.id)}
                     rx={3}
                     ry={3}
+                    stroke={isHighlighted() ? "white" : "none"}
+                    stroke-width={isHighlighted() ? 3 : 0}
                     class="timeline-bar"
                   >
                     <title>{item.name}</title>
                   </rect>
+                  <Show when={beaconActive()}>
+                    <rect
+                      x={barX()}
+                      y={barY()}
+                      height={BLOCK_HEIGHT}
+                      width={barWidth()}
+                      rx={3}
+                      ry={3}
+                      fill="none"
+                      stroke="#3b82f6"
+                      stroke-width={6}
+                      pointer-events="none"
+                      class="beacon-ring"
+                    />
+                  </Show>
                   <text
                     x={barX() + LABEL_PADDING}
                     y={barY() + BLOCK_HEIGHT / 2}

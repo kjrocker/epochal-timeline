@@ -7,7 +7,7 @@ export const Route = createRootRoute({
     return (
       <div>
         <p>This is the notFoundComponent configured on root route</p>
-        <Link to="/">Start Over</Link>
+        <Link to="/" search={{ period: undefined }}>Start Over</Link>
       </div>
     );
   },
