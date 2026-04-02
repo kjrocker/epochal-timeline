@@ -14,7 +14,7 @@ export enum Continent {
 
 // Zod schema for a single period
 const PeriodSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().regex(/^Q\d+$/),
   name: z.string().min(1),
   startDate: z.string().min(1),
   endDate: z.string().min(1),
@@ -23,6 +23,7 @@ const PeriodSchema = z.object({
   continents: z.array(z.nativeEnum(Continent)),
   regions: z.array(z.string()),
   type: z.array(z.string()),
+  group: z.string(),
   start: z.date(),
   end: z.date(),
 });
@@ -48,7 +49,7 @@ function unquote(field: string | undefined): string {
 
 /**
  * Simple CSV parser for the periods data
- * Assumes CSV format: Name,Start,End,Description,Wikipedia,Continents,Regions,Type
+ * Assumes CSV format: Id,Name,Start,End,Description,Wikipedia,Continents,Regions,Type,Group
  * Handles quoted fields (e.g., "https://...")
  */
 function parseCSV(csvText: string): unknown[] {
@@ -65,6 +66,7 @@ function parseCSV(csvText: string): unknown[] {
       const parts = line.split(",");
 
       const [
+        id,
         name,
         startDate,
         endDate,
@@ -73,6 +75,7 @@ function parseCSV(csvText: string): unknown[] {
         continents,
         regions,
         type,
+        group,
       ] = parts;
 
       // Convert date strings to date ranges using epochize
@@ -91,7 +94,7 @@ function parseCSV(csvText: string): unknown[] {
       }
 
       return {
-        id: self.crypto.randomUUID(),
+        id: unquote(id),
         name: unquote(name),
         startDate: startDateClean,
         endDate: endDateClean,
@@ -100,6 +103,7 @@ function parseCSV(csvText: string): unknown[] {
         continents: unquote(continents).split("|"),
         regions: unquote(regions).split("|"),
         type: unquote(type).split("|"),
+        group: unquote(group),
         start: startResult ? startResult[0] : null,
         end: endResult ? endResult[1] : null,
       };
@@ -111,14 +115,13 @@ function parseCSV(csvText: string): unknown[] {
  * @returns Validated array of Period objects
  * @throws ZodError if validation fails
  */
-export function loadPeriods(): Periods {
-  // Parse the CSV
+export function loadAllPeriods(): Periods {
   const rawData = parseCSV(periodsCSV);
+  return PeriodsSchema.parse(rawData);
+}
 
-  // Validate with Zod
-  const validatedData = PeriodsSchema.parse(rawData);
-
-  return validatedData;
+export function loadPeriods(): Periods {
+  return loadAllPeriods().filter((p) => !p.group);
 }
 
 /**

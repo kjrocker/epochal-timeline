@@ -1,80 +1,81 @@
-Name,Start,End,Description,Wikipedia,Continents,Regions,Type
-Roman Empire,27 BCE,476,Post-Republican period of ancient Rome characterized by autocratic government and large territorial holdings,"https://en.wikipedia.org/wiki/Roman_Empire",Europe,Mediterranean|Europe,political
-Han Dynasty,206 BCE,220,Imperial dynasty of China that established many cultural and political traditions,"https://en.wikipedia.org/wiki/Han_dynasty",Asia,China,political
-Middle Ages,5th century,15th century,Period in European history from the fall of Rome to the Renaissance,"https://en.wikipedia.org/wiki/Middle_Ages",Europe,Europe,political|cultural
-Tang Dynasty,618,907,Chinese imperial dynasty regarded as a high point in Chinese civilization,"https://en.wikipedia.org/wiki/Tang_dynasty",Asia,China,political|cultural
-Viking Age,late 8th century,late 11th century,Period of Scandinavian expansion and exploration through trade and conquest,"https://en.wikipedia.org/wiki/Viking_Age",Europe,Scandinavia|Northern Europe,political|cultural
-Renaissance,14th century,17th century,Cultural movement that profoundly affected European intellectual life,"https://en.wikipedia.org/wiki/Renaissance",Europe,Italy|Western Europe,cultural
-Ming Dynasty,1368,1644,Imperial dynasty of China known for expanding trade and cultural achievements,"https://en.wikipedia.org/wiki/Ming_dynasty",Asia,China,political
-Mughal Empire,1526,1857,Islamic imperial power that ruled most of the Indian subcontinent,"https://en.wikipedia.org/wiki/Mughal_Empire",Asia,India|South Asia,political
-Edo Period,1603,1868,Period of Japanese history under the rule of the Tokugawa shogunate,"https://en.wikipedia.org/wiki/Edo_period",Asia,Japan,political|cultural
-Enlightenment,late 17th century,late 18th century,Intellectual and philosophical movement emphasizing reason and individualism,"https://en.wikipedia.org/wiki/Age_of_Enlightenment",Europe|North America,Western Europe|North America,cultural|social
-Industrial Revolution,1760,1840,Period of major industrialization and innovation beginning in Britain,"https://en.wikipedia.org/wiki/Industrial_Revolution",Europe,Britain|Western Europe,technological|economic
-Qing Dynasty,1644,1912,Last imperial dynasty of China established by the Manchu people,"https://en.wikipedia.org/wiki/Qing_dynasty",Asia,China,political
-Victorian Era,1837,1901,Period of British history during the reign of Queen Victoria,"https://en.wikipedia.org/wiki/Victorian_era",Europe,Britain,political|cultural
-Meiji Era,1868,1912,Period of rapid modernization and Westernization in Japan,"https://en.wikipedia.org/wiki/Meiji_era",Asia,Japan,political|technological
-Belle Époque,1871,1914,Period of Western European history characterized by optimism peace and cultural innovation,"https://en.wikipedia.org/wiki/Belle_%C3%89poque",Europe,Western Europe,cultural
-Ancient Egypt,3100 BCE,30 BCE,Ancient civilization of Northeastern Africa concentrated along the Nile River,"https://en.wikipedia.org/wiki/Ancient_Egypt",Africa,Egypt,political|cultural
-Mesopotamia,3500 BCE,539 BCE,Historical region in Western Asia situated within the Tigris-Euphrates river system,"https://en.wikipedia.org/wiki/Mesopotamia",Asia,Middle East,political|cultural
-Ancient Greece,8th century BCE,6th century CE,Civilization belonging to a period of Greek history from the Greek Dark Ages to Late Antiquity,"https://en.wikipedia.org/wiki/Ancient_Greece",Europe,Mediterranean|Greece,cultural|political
-Maurya Empire,322 BCE,185 BCE,Geographically extensive Iron Age historical power in South Asia based in Magadha,"https://en.wikipedia.org/wiki/Maurya_Empire",Asia,India|South Asia,political
-Olmec civilization,1500 BCE,400 BCE,Earliest known major Mesoamerican civilization,"https://en.wikipedia.org/wiki/Olmec",North America,Central America|Mexico,cultural|political
-Maya civilization,2000 BCE,1697,Mesoamerican civilization developed by the Maya peoples,"https://en.wikipedia.org/wiki/Maya_civilization",North America,Central America|Mexico,cultural|political
-Byzantine Empire,330,1453,Continuation of the Roman Empire in its eastern provinces during Late Antiquity and the Middle Ages,"https://en.wikipedia.org/wiki/Byzantine_Empire",Asia|Europe,Mediterranean|Middle East,political
-Ottoman Empire,1299,1922,Empire that controlled much of Southeast Europe Western Asia and North Africa,"https://en.wikipedia.org/wiki/Ottoman_Empire",Asia|Europe,Middle East|North Africa|Southeastern Europe,political
-Mongol Empire,1206,1368,Largest contiguous land empire in history originating in Mongolia,"https://en.wikipedia.org/wiki/Mongol_Empire",Asia|Europe,Central Asia|East Asia,political
-Aztec Empire,1428,1521,Alliance of three Nahua city-states in the Valley of Mexico,"https://en.wikipedia.org/wiki/Aztec_Empire",North America,Central America|Mexico,political
-Inca Empire,1438,1533,Largest empire in pre-Columbian America centered in the Andes,"https://en.wikipedia.org/wiki/Inca_Empire",South America,Andes|Peru,political
-Song Dynasty,960,1279,Chinese imperial dynasty that ruled China proper and southern China,"https://en.wikipedia.org/wiki/Song_dynasty",Asia,China,political|cultural
-Mali Empire,1235,1670,Empire in West Africa known for its wealth and the spread of Islam,"https://en.wikipedia.org/wiki/Mali_Empire",Africa,West Africa,political
-Songhai Empire,1464,1591,State located in western Africa dominated by the Songhai people,"https://en.wikipedia.org/wiki/Songhai_Empire",Africa,West Africa,political
-Kingdom of Kush,1070 BCE,350,Ancient African kingdom situated on the confluences of the Blue Nile and White Nile,"https://en.wikipedia.org/wiki/Kingdom_of_Kush",Africa,Sudan|Nubia,political
-Gupta Empire,320,550,Ancient Indian empire covering much of the Indian subcontinent,"https://en.wikipedia.org/wiki/Gupta_Empire",Asia,India|South Asia,political|cultural
-Abbasid Caliphate,750,1258,Third caliphate to succeed the Islamic prophet Muhammad,"https://en.wikipedia.org/wiki/Abbasid_Caliphate",Africa|Asia,Middle East|North Africa,political|religious
-Umayyad Caliphate,661,750,Second caliphate established after the death of Muhammad,"https://en.wikipedia.org/wiki/Umayyad_Caliphate",Africa|Asia|Europe,Middle East|North Africa|Iberia,political|religious
-Sui Dynasty,581,618,Short-lived imperial dynasty of China that reunified the country,"https://en.wikipedia.org/wiki/Sui_dynasty",Asia,China,political
-Yuan Dynasty,1271,1368,Imperial dynasty of China established by Kublai Khan,"https://en.wikipedia.org/wiki/Yuan_dynasty",Asia,China|Mongolia,political
-Sasanian Empire,224,651,Last Iranian empire before the early Muslim conquests,"https://en.wikipedia.org/wiki/Sasanian_Empire",Asia,Middle East|Persia,political
-Khmer Empire,802,1431,Hindu-Buddhist empire in Southeast Asia centered in Cambodia,"https://en.wikipedia.org/wiki/Khmer_Empire",Asia,Southeast Asia|Cambodia,political|cultural
-Achaemenid Empire,550 BCE,330 BCE,Ancient Iranian empire also known as the First Persian Empire,"https://en.wikipedia.org/wiki/Achaemenid_Empire",Africa|Asia|Europe,Middle East|Persia,political
-Seljuk Empire,1037,1194,High medieval Turko-Persian Sunni Muslim empire,"https://en.wikipedia.org/wiki/Seljuk_Empire",Asia,Middle East|Central Asia,political
-Sumer,4500 BCE,1900 BCE,Earliest known civilization in Mesopotamia known for cuneiform writing and city-states,"https://en.wikipedia.org/wiki/Sumer",Asia,Middle East|Iraq,political|cultural
-Akkadian Empire,2334 BCE,2154 BCE,First ancient empire of Mesopotamia founded by Sargon of Akkad,"https://en.wikipedia.org/wiki/Akkadian_Empire",Asia,Middle East|Iraq,political
-Old Babylonian Empire,1894 BCE,1595 BCE,Amorite dynasty in southern Mesopotamia famous for Hammurabi's Code,"https://en.wikipedia.org/wiki/First_Babylonian_dynasty",Asia,Middle East|Iraq,political
-Assyrian Empire,2500 BCE,609 BCE,Mesopotamian kingdom that became one of the largest empires of the ancient world,"https://en.wikipedia.org/wiki/Assyria",Asia,Middle East,political
-Neo-Babylonian Empire,626 BCE,539 BCE,Final flowering of independent Mesopotamian civilization known for Hanging Gardens,"https://en.wikipedia.org/wiki/Neo-Babylonian_Empire",Asia,Middle East|Iraq,political
-Hittite Empire,1600 BCE,1178 BCE,Anatolian empire that rivaled Egypt for control of the Levant,"https://en.wikipedia.org/wiki/Hittites",Asia|Europe,Anatolia|Turkey,political
-Phoenician civilization,1500 BCE,300 BCE,Semitic maritime trading culture that spread across the Mediterranean,"https://en.wikipedia.org/wiki/Phoenicia",Africa|Asia|Europe,Mediterranean|Lebanon,cultural|economic
-Minoan civilization,3500 BCE,1100 BCE,Bronze Age Aegean civilization on Crete known for palaces and Linear A script,"https://en.wikipedia.org/wiki/Minoan_civilization",Europe,Mediterranean|Greece|Crete,cultural
-Mycenaean Greece,1750 BCE,1050 BCE,Late Bronze Age civilization in mainland Greece that succeeded the Minoans,"https://en.wikipedia.org/wiki/Mycenaean_Greece",Europe,Mediterranean|Greece,cultural|political
-Archaic Greece,800 BCE,480 BCE,Period of ancient Greek history preceding the Classical period marked by city-state formation,"https://en.wikipedia.org/wiki/Archaic_Greece",Europe,Mediterranean|Greece,cultural|political
-Classical Greece,510 BCE,323 BCE,Height of ancient Greek civilization marked by democracy philosophy and the arts,"https://en.wikipedia.org/wiki/Classical_Greece",Europe,Mediterranean|Greece,cultural|political
-Hellenistic period,323 BCE,31 BCE,Period of Greek history following Alexander the Great's conquests,"https://en.wikipedia.org/wiki/Hellenistic_period",Africa|Asia|Europe,Mediterranean|Middle East,cultural|political
-Etruscan civilization,900 BCE,27 BCE,Ancient civilization in Italy that preceded and influenced early Rome,"https://en.wikipedia.org/wiki/Etruscan_civilization",Europe,Italy,cultural|political
-Roman Kingdom,753 BCE,509 BCE,Monarchical period of ancient Rome preceding the Republic,"https://en.wikipedia.org/wiki/Roman_Kingdom",Europe,Italy|Rome,political
-Roman Republic,509 BCE,27 BCE,Republican period of ancient Rome characterized by senatorial rule,"https://en.wikipedia.org/wiki/Roman_Republic",Europe,Mediterranean|Rome,political
-Celtic Europe,800 BCE,100 CE,Period of Celtic cultural dominance across Western and Central Europe,"https://en.wikipedia.org/wiki/Celts",Europe,Western Europe|Central Europe,cultural
-Indus Valley Civilization,3300 BCE,1300 BCE,Bronze Age civilization in South Asia known for urban planning and undeciphered script,"https://en.wikipedia.org/wiki/Indus_Valley_Civilisation",Asia,India|Pakistan|South Asia,cultural
-Vedic period,1500 BCE,500 BCE,Period of Indian history when Vedic Sanskrit texts were composed,"https://en.wikipedia.org/wiki/Vedic_period",Asia,India|South Asia,cultural|religious
-Mahajanapadas,600 BCE,345 BCE,Period of sixteen great kingdoms or oligarchic republics in ancient India,"https://en.wikipedia.org/wiki/Mahajanapadas",Asia,India|South Asia,political
-Shang Dynasty,1600 BCE,1046 BCE,Chinese dynasty marking the beginning of recorded Chinese history,"https://en.wikipedia.org/wiki/Shang_dynasty",Asia,China,political|cultural
-Zhou Dynasty,1046 BCE,256 BCE,Longest-lasting Chinese dynasty known for Mandate of Heaven concept,"https://en.wikipedia.org/wiki/Zhou_dynasty",Asia,China,political|cultural
-Spring and Autumn period,770 BCE,476 BCE,Period of Chinese history marked by decline of Zhou royal authority,"https://en.wikipedia.org/wiki/Spring_and_Autumn_period",Asia,China,political
-Warring States period,475 BCE,221 BCE,Era of warfare in China preceding unification under the Qin,"https://en.wikipedia.org/wiki/Warring_States_period",Asia,China,political
-Qin Dynasty,221 BCE,206 BCE,First dynasty of Imperial China known for unification and the Great Wall,"https://en.wikipedia.org/wiki/Qin_dynasty",Asia,China,political
-Three Kingdoms,220,280,Period of Chinese history divided between Wei Shu and Wu kingdoms,"https://en.wikipedia.org/wiki/Three_Kingdoms",Asia,China,political
-Parthian Empire,247 BCE,224,Major Iranian political and cultural power in ancient Iran,"https://en.wikipedia.org/wiki/Parthian_Empire",Asia,Middle East|Persia,political
-Silla Kingdom,57 BCE,935,Korean kingdom that eventually unified the Korean Peninsula,"https://en.wikipedia.org/wiki/Silla",Asia,Korea,political
-Goguryeo,37 BCE,668,Ancient Korean kingdom at its peak controlling much of Manchuria,"https://en.wikipedia.org/wiki/Goguryeo",Asia,Korea|Manchuria,political
-Zapotec civilization,700 BCE,1521,Pre-Columbian Mesoamerican civilization centered in Oaxaca,"https://en.wikipedia.org/wiki/Zapotec_civilization",North America,Central America|Mexico,cultural|political
-Teotihuacan,100 BCE,550,Major Mesoamerican city and civilization in the Valley of Mexico,"https://en.wikipedia.org/wiki/Teotihuacan",North America,Central America|Mexico,cultural|political
-Moche culture,100,800,Pre-Columbian culture on the northern coast of Peru,"https://en.wikipedia.org/wiki/Moche_culture",South America,Peru,cultural
-Norte Chico civilization,3000 BCE,1800 BCE,Complex pre-Columbian society in coastal Peru considered one of the oldest in the Americas,"https://en.wikipedia.org/wiki/Norte_Chico_civilization",South America,Peru,cultural
-Chavín culture,900 BCE,200 BCE,Pre-Columbian civilization in the Andean highlands known for religious influence,"https://en.wikipedia.org/wiki/Chav%C3%ADn_culture",South America,Peru,cultural|religious
-Kingdom of Aksum,100,940,Trading empire in the Horn of Africa and major power in the region,"https://en.wikipedia.org/wiki/Kingdom_of_Aksum",Africa,Ethiopia|Horn of Africa,political|economic
-Nok culture,1500 BCE,500,Ancient Iron Age population in West Africa known for terracotta sculptures,"https://en.wikipedia.org/wiki/Nok_culture",Africa,West Africa|Nigeria,cultural
-Carthaginian Empire,814 BCE,146 BCE,Phoenician city-state and empire that dominated the western Mediterranean,"https://en.wikipedia.org/wiki/Ancient_Carthage",Africa,North Africa|Tunisia,political|economic
-Ptolemaic Kingdom,305 BCE,30 BCE,Hellenistic kingdom based in Egypt ruled by the Ptolemaic dynasty,"https://en.wikipedia.org/wiki/Ptolemaic_Kingdom",Africa,Egypt,political
-Numidia,202 BCE,46 BCE,Berber kingdom in North Africa allied with and later conquered by Rome,"https://en.wikipedia.org/wiki/Numidia",Africa,North Africa|Algeria,political
-Kingdom of Kerma,2500 BCE,1500 BCE,Ancient Nubian kingdom that rivaled Egypt for control of the Nile,"https://en.wikipedia.org/wiki/Kerma_culture",Africa,Sudan|Nubia,political
-D'mt,980 BCE,400 BCE,Kingdom located in Eritrea and northern Ethiopia preceding Aksum,"https://en.wikipedia.org/wiki/D%27mt",Africa,Ethiopia|Eritrea,political
+Id,Name,Start,End,Description,Wikipedia,Continents,Regions,Type,Group
+Q6814,Roman Empire,27 BCE,476,Post-Republican period of ancient Rome characterized by autocratic government and large territorial holdings,"https://en.wikipedia.org/wiki/Roman_Empire",Europe,Mediterranean|Europe,political,
+Q7209,Han Dynasty,206 BCE,220,Imperial dynasty of China that established many cultural and political traditions,"https://en.wikipedia.org/wiki/Han_dynasty",Asia,China,political,
+Q12554,Middle Ages,5th century,15th century,Period in European history from the fall of Rome to the Renaissance,"https://en.wikipedia.org/wiki/Middle_Ages",Europe,Europe,political|cultural,
+Q9683,Tang Dynasty,618,907,Chinese imperial dynasty regarded as a high point in Chinese civilization,"https://en.wikipedia.org/wiki/Tang_dynasty",Asia,China,political|cultural,
+Q11767,Viking Age,late 8th century,late 11th century,Period of Scandinavian expansion and exploration through trade and conquest,"https://en.wikipedia.org/wiki/Viking_Age",Europe,Scandinavia|Northern Europe,political|cultural,
+Q4692,Renaissance,14th century,17th century,Cultural movement that profoundly affected European intellectual life,"https://en.wikipedia.org/wiki/Renaissance",Europe,Italy|Western Europe,cultural,
+Q9903,Ming Dynasty,1368,1644,Imperial dynasty of China known for expanding trade and cultural achievements,"https://en.wikipedia.org/wiki/Ming_dynasty",Asia,China,political,
+Q33296,Mughal Empire,1526,1857,Islamic imperial power that ruled most of the Indian subcontinent,"https://en.wikipedia.org/wiki/Mughal_Empire",Asia,India|South Asia,political,
+Q131774,Edo Period,1603,1868,Period of Japanese history under the rule of the Tokugawa shogunate,"https://en.wikipedia.org/wiki/Edo_period",Asia,Japan,political|cultural,
+Q12539,Enlightenment,late 17th century,late 18th century,Intellectual and philosophical movement emphasizing reason and individualism,"https://en.wikipedia.org/wiki/Age_of_Enlightenment",Europe|North America,Western Europe|North America,cultural|social,
+Q2269,Industrial Revolution,1760,1840,Period of major industrialization and innovation beginning in Britain,"https://en.wikipedia.org/wiki/Industrial_Revolution",Europe,Britain|Western Europe,technological|economic,
+Q8733,Qing Dynasty,1644,1912,Last imperial dynasty of China established by the Manchu people,"https://en.wikipedia.org/wiki/Qing_dynasty",Asia,China,political,
+Q182688,Victorian Era,1837,1901,Period of British history during the reign of Queen Victoria,"https://en.wikipedia.org/wiki/Victorian_era",Europe,Britain,political|cultural,
+Q170645,Meiji Era,1868,1912,Period of rapid modernization and Westernization in Japan,"https://en.wikipedia.org/wiki/Meiji_era",Asia,Japan,political|technological,
+Q212921,Belle Époque,1871,1914,Period of Western European history characterized by optimism peace and cultural innovation,"https://en.wikipedia.org/wiki/Belle_%C3%89poque",Europe,Western Europe,cultural,
+Q11768,Ancient Egypt,3100 BCE,30 BCE,Ancient civilization of Northeastern Africa concentrated along the Nile River,"https://en.wikipedia.org/wiki/Ancient_Egypt",Africa,Egypt,political|cultural,
+Q11016,Mesopotamia,3500 BCE,539 BCE,Historical region in Western Asia situated within the Tigris-Euphrates river system,"https://en.wikipedia.org/wiki/Mesopotamia",Asia,Middle East,political|cultural,
+Q11772,Ancient Greece,8th century BCE,6th century CE,Civilization belonging to a period of Greek history from the Greek Dark Ages to Late Antiquity,"https://en.wikipedia.org/wiki/Ancient_Greece",Europe,Mediterranean|Greece,cultural|political,
+Q180419,Maurya Empire,322 BCE,185 BCE,Geographically extensive Iron Age historical power in South Asia based in Magadha,"https://en.wikipedia.org/wiki/Maurya_Empire",Asia,India|South Asia,political,
+Q135364,Olmec civilization,1500 BCE,400 BCE,Earliest known major Mesoamerican civilization,"https://en.wikipedia.org/wiki/Olmec",North America,Central America|Mexico,cultural|political,
+Q28567,Maya civilization,2000 BCE,1697,Mesoamerican civilization developed by the Maya peoples,"https://en.wikipedia.org/wiki/Maya_civilization",North America,Central America|Mexico,cultural|political,
+Q12544,Byzantine Empire,330,1453,Continuation of the Roman Empire in its eastern provinces during Late Antiquity and the Middle Ages,"https://en.wikipedia.org/wiki/Byzantine_Empire",Asia|Europe,Mediterranean|Middle East,political,
+Q12560,Ottoman Empire,1299,1922,Empire that controlled much of Southeast Europe Western Asia and North Africa,"https://en.wikipedia.org/wiki/Ottoman_Empire",Asia|Europe,Middle East|North Africa|Southeastern Europe,political,
+Q12557,Mongol Empire,1206,1368,Largest contiguous land empire in history originating in Mongolia,"https://en.wikipedia.org/wiki/Mongol_Empire",Asia|Europe,Central Asia|East Asia,political,
+Q2608489,Aztec Empire,1428,1521,Alliance of three Nahua city-states in the Valley of Mexico,"https://en.wikipedia.org/wiki/Aztec_Empire",North America,Central America|Mexico,political,
+Q28573,Inca Empire,1438,1533,Largest empire in pre-Columbian America centered in the Andes,"https://en.wikipedia.org/wiki/Inca_Empire",South America,Andes|Peru,political,
+Q7462,Song Dynasty,960,1279,Chinese imperial dynasty that ruled China proper and southern China,"https://en.wikipedia.org/wiki/Song_dynasty",Asia,China,political|cultural,
+Q180684,Mali Empire,1235,1670,Empire in West Africa known for its wealth and the spread of Islam,"https://en.wikipedia.org/wiki/Mali_Empire",Africa,West Africa,political,
+Q180927,Songhai Empire,1464,1591,State located in western Africa dominated by the Songhai people,"https://en.wikipedia.org/wiki/Songhai_Empire",Africa,West Africa,political,
+Q190517,Kingdom of Kush,1070 BCE,350,Ancient African kingdom situated on the confluences of the Blue Nile and White Nile,"https://en.wikipedia.org/wiki/Kingdom_of_Kush",Africa,Sudan|Nubia,political,
+Q1165,Gupta Empire,320,550,Ancient Indian empire covering much of the Indian subcontinent,"https://en.wikipedia.org/wiki/Gupta_Empire",Asia,India|South Asia,political|cultural,
+Q12536,Abbasid Caliphate,750,1258,Third caliphate to succeed the Islamic prophet Muhammad,"https://en.wikipedia.org/wiki/Abbasid_Caliphate",Africa|Asia,Middle East|North Africa,political|religious,
+Q8575,Umayyad Caliphate,661,750,Second caliphate established after the death of Muhammad,"https://en.wikipedia.org/wiki/Umayyad_Caliphate",Africa|Asia|Europe,Middle East|North Africa|Iberia,political|religious,
+Q7408,Sui Dynasty,581,618,Short-lived imperial dynasty of China that reunified the country,"https://en.wikipedia.org/wiki/Sui_dynasty",Asia,China,political,
+Q7313,Yuan Dynasty,1271,1368,Imperial dynasty of China established by Kublai Khan,"https://en.wikipedia.org/wiki/Yuan_dynasty",Asia,China|Mongolia,political,
+Q80702,Sasanian Empire,224,651,Last Iranian empire before the early Muslim conquests,"https://en.wikipedia.org/wiki/Sasanian_Empire",Asia,Middle East|Persia,political,
+Q156093,Khmer Empire,802,1431,Hindu-Buddhist empire in Southeast Asia centered in Cambodia,"https://en.wikipedia.org/wiki/Khmer_Empire",Asia,Southeast Asia|Cambodia,political|cultural,
+Q389688,Achaemenid Empire,550 BCE,330 BCE,Ancient Iranian empire also known as the First Persian Empire,"https://en.wikipedia.org/wiki/Achaemenid_Empire",Africa|Asia|Europe,Middle East|Persia,political,
+Q150166,Seljuk Empire,1037,1194,High medieval Turko-Persian Sunni Muslim empire,"https://en.wikipedia.org/wiki/Seljuk_Empire",Asia,Middle East|Central Asia,political,
+Q28224,Sumer,4500 BCE,1900 BCE,Earliest known civilization in Mesopotamia known for cuneiform writing and city-states,"https://en.wikipedia.org/wiki/Sumer",Asia,Middle East|Iraq,political|cultural,
+Q180861,Akkadian Empire,2334 BCE,2154 BCE,First ancient empire of Mesopotamia founded by Sargon of Akkad,"https://en.wikipedia.org/wiki/Akkadian_Empire",Asia,Middle East|Iraq,political,
+Q188504,Old Babylonian Empire,1894 BCE,1595 BCE,Amorite dynasty in southern Mesopotamia famous for Hammurabi's Code,"https://en.wikipedia.org/wiki/First_Babylonian_dynasty",Asia,Middle East|Iraq,political,
+Q41137,Assyrian Empire,2500 BCE,609 BCE,Mesopotamian kingdom that became one of the largest empires of the ancient world,"https://en.wikipedia.org/wiki/Assyria",Asia,Middle East,political,
+Q189078,Neo-Babylonian Empire,626 BCE,539 BCE,Final flowering of independent Mesopotamian civilization known for Hanging Gardens,"https://en.wikipedia.org/wiki/Neo-Babylonian_Empire",Asia,Middle East|Iraq,political,
+Q157344,Hittite Empire,1600 BCE,1178 BCE,Anatolian empire that rivaled Egypt for control of the Levant,"https://en.wikipedia.org/wiki/Hittites",Asia|Europe,Anatolia|Turkey,political,
+Q45621,Phoenician civilization,1500 BCE,300 BCE,Semitic maritime trading culture that spread across the Mediterranean,"https://en.wikipedia.org/wiki/Phoenicia",Africa|Asia|Europe,Mediterranean|Lebanon,cultural|economic,
+Q60750,Minoan civilization,3500 BCE,1100 BCE,Bronze Age Aegean civilization on Crete known for palaces and Linear A script,"https://en.wikipedia.org/wiki/Minoan_civilization",Europe,Mediterranean|Greece|Crete,cultural,
+Q131524,Mycenaean Greece,1750 BCE,1050 BCE,Late Bronze Age civilization in mainland Greece that succeeded the Minoans,"https://en.wikipedia.org/wiki/Mycenaean_Greece",Europe,Mediterranean|Greece,cultural|political,
+Q186451,Archaic Greece,800 BCE,480 BCE,Period of ancient Greek history preceding the Classical period marked by city-state formation,"https://en.wikipedia.org/wiki/Archaic_Greece",Europe,Mediterranean|Greece,cultural|political,
+Q189413,Classical Greece,510 BCE,323 BCE,Height of ancient Greek civilization marked by democracy philosophy and the arts,"https://en.wikipedia.org/wiki/Classical_Greece",Europe,Mediterranean|Greece,cultural|political,
+Q161275,Hellenistic period,323 BCE,31 BCE,Period of Greek history following Alexander the Great's conquests,"https://en.wikipedia.org/wiki/Hellenistic_period",Africa|Asia|Europe,Mediterranean|Middle East,cultural|political,
+Q161291,Etruscan civilization,900 BCE,27 BCE,Ancient civilization in Italy that preceded and influenced early Rome,"https://en.wikipedia.org/wiki/Etruscan_civilization",Europe,Italy,cultural|political,
+Q188754,Roman Kingdom,753 BCE,509 BCE,Monarchical period of ancient Rome preceding the Republic,"https://en.wikipedia.org/wiki/Roman_Kingdom",Europe,Italy|Rome,political,
+Q17167,Roman Republic,509 BCE,27 BCE,Republican period of ancient Rome characterized by senatorial rule,"https://en.wikipedia.org/wiki/Roman_Republic",Europe,Mediterranean|Rome,political,
+Q184272,Celtic Europe,800 BCE,100 CE,Period of Celtic cultural dominance across Western and Central Europe,"https://en.wikipedia.org/wiki/Celts",Europe,Western Europe|Central Europe,cultural,
+Q42534,Indus Valley Civilization,3300 BCE,1300 BCE,Bronze Age civilization in South Asia known for urban planning and undeciphered script,"https://en.wikipedia.org/wiki/Indus_Valley_Civilisation",Asia,India|Pakistan|South Asia,cultural,
+Q191660,Vedic period,1500 BCE,500 BCE,Period of Indian history when Vedic Sanskrit texts were composed,"https://en.wikipedia.org/wiki/Vedic_period",Asia,India|South Asia,cultural|religious,
+Q850526,Mahajanapadas,600 BCE,345 BCE,Period of sixteen great kingdoms or oligarchic republics in ancient India,"https://en.wikipedia.org/wiki/Mahajanapadas",Asia,India|South Asia,political,
+Q9935,Shang Dynasty,1600 BCE,1046 BCE,Chinese dynasty marking the beginning of recorded Chinese history,"https://en.wikipedia.org/wiki/Shang_dynasty",Asia,China,political|cultural,
+Q11514,Zhou Dynasty,1046 BCE,256 BCE,Longest-lasting Chinese dynasty known for Mandate of Heaven concept,"https://en.wikipedia.org/wiki/Zhou_dynasty",Asia,China,political|cultural,
+Q192283,Spring and Autumn period,770 BCE,476 BCE,Period of Chinese history marked by decline of Zhou royal authority,"https://en.wikipedia.org/wiki/Spring_and_Autumn_period",Asia,China,political,
+Q183388,Warring States period,475 BCE,221 BCE,Era of warfare in China preceding unification under the Qin,"https://en.wikipedia.org/wiki/Warring_States_period",Asia,China,political,
+Q7183,Qin Dynasty,221 BCE,206 BCE,First dynasty of Imperial China known for unification and the Great Wall,"https://en.wikipedia.org/wiki/Qin_dynasty",Asia,China,political,
+Q7407,Three Kingdoms,220,280,Period of Chinese history divided between Wei Shu and Wu kingdoms,"https://en.wikipedia.org/wiki/Three_Kingdoms",Asia,China,political,
+Q186148,Parthian Empire,247 BCE,224,Major Iranian political and cultural power in ancient Iran,"https://en.wikipedia.org/wiki/Parthian_Empire",Asia,Middle East|Persia,political,
+Q123457,Arsaces I,246 BCE, 217 BCE, First king of the Parthian Empire,"https://en.wikipedia.org/wiki/Arsaces_I_of_Parthia",Asia,Middle East|Persia,political,Q186148
+Q28982,Silla Kingdom,57 BCE,935,Korean kingdom that eventually unified the Korean Peninsula,"https://en.wikipedia.org/wiki/Silla",Asia,Korea,political,
+Q28929,Goguryeo,37 BCE,668,Ancient Korean kingdom at its peak controlling much of Manchuria,"https://en.wikipedia.org/wiki/Goguryeo",Asia,Korea|Manchuria,political,
+Q221959,Zapotec civilization,700 BCE,1521,Pre-Columbian Mesoamerican civilization centered in Oaxaca,"https://en.wikipedia.org/wiki/Zapotec_civilization",North America,Central America|Mexico,cultural|political,
+Q171516,Teotihuacan,100 BCE,550,Major Mesoamerican city and civilization in the Valley of Mexico,"https://en.wikipedia.org/wiki/Teotihuacan",North America,Central America|Mexico,cultural|political,
+Q208188,Moche culture,100,800,Pre-Columbian culture on the northern coast of Peru,"https://en.wikipedia.org/wiki/Moche_culture",South America,Peru,cultural,
+Q210516,Norte Chico civilization,3000 BCE,1800 BCE,Complex pre-Columbian society in coastal Peru considered one of the oldest in the Americas,"https://en.wikipedia.org/wiki/Norte_Chico_civilization",South America,Peru,cultural,
+Q223281,Chavín culture,900 BCE,200 BCE,Pre-Columbian civilization in the Andean highlands known for religious influence,"https://en.wikipedia.org/wiki/Chav%C3%ADn_culture",South America,Peru,cultural|religious,
+Q181086,Kingdom of Aksum,100,940,Trading empire in the Horn of Africa and major power in the region,"https://en.wikipedia.org/wiki/Kingdom_of_Aksum",Africa,Ethiopia|Horn of Africa,political|economic,
+Q193556,Nok culture,1500 BCE,500,Ancient Iron Age population in West Africa known for terracotta sculptures,"https://en.wikipedia.org/wiki/Nok_culture",Africa,West Africa|Nigeria,cultural,
+Q178022,Carthaginian Empire,814 BCE,146 BCE,Phoenician city-state and empire that dominated the western Mediterranean,"https://en.wikipedia.org/wiki/Ancient_Carthage",Africa,North Africa|Tunisia,political|economic,
+Q167109,Ptolemaic Kingdom,305 BCE,30 BCE,Hellenistic kingdom based in Egypt ruled by the Ptolemaic dynasty,"https://en.wikipedia.org/wiki/Ptolemaic_Kingdom",Africa,Egypt,political,
+Q193299,Numidia,202 BCE,46 BCE,Berber kingdom in North Africa allied with and later conquered by Rome,"https://en.wikipedia.org/wiki/Numidia",Africa,North Africa|Algeria,political,
+Q605651,Kingdom of Kerma,2500 BCE,1500 BCE,Ancient Nubian kingdom that rivaled Egypt for control of the Nile,"https://en.wikipedia.org/wiki/Kerma_culture",Africa,Sudan|Nubia,political,
+Q386218,D'mt,980 BCE,400 BCE,Kingdom located in Eritrea and northern Ethiopia preceding Aksum,"https://en.wikipedia.org/wiki/D%27mt",Africa,Ethiopia|Eritrea,political,
