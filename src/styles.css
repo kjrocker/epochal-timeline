@@ -1,4 +1,17 @@
-@import 'tailwindcss';
+@import "tailwindcss";
+
+/* @link https://utopia.fyi/type/calculator?c=360,14,1.067,1240,18,1.125,5,2,&s=0.75|0.5|0.25,1.5|2|3|4|6,s-l&g=s,l,xl,12 */
+
+@theme {
+  --text-xs: clamp(0.7686rem, 0.7193rem + 0.2188vw, 0.8889rem);
+  --text-sm: clamp(0.8201rem, 0.7464rem + 0.3272vw, 1rem);
+  --text-base: clamp(0.875rem, 0.7727rem + 0.4545vw, 1.125rem);
+  --text-lg: clamp(0.9336rem, 0.7978rem + 0.6036vw, 1.2656rem);
+  --text-xl: clamp(0.9962rem, 0.8212rem + 0.7775vw, 1.4238rem);
+  --text-2xl: clamp(1.0629rem, 0.8425rem + 0.9798vw, 1.6018rem);
+  --text-3xl: clamp(1.1341rem, 0.8609rem + 1.2144vw, 1.802rem);
+  --text-4xl: clamp(1.2101rem, 0.8758rem + 1.4857vw, 2.0273rem);
+}
 
 /* SVG Focus styles for accessibility */
 svg g[tabindex="0"]:focus {
@@ -12,15 +25,23 @@ svg g[tabindex="0"]:focus-visible .timeline-bar {
 }
 
 @keyframes beacon-ring {
-  0%   { opacity: 0.85; transform: scale(1.5); }
-  70%  { opacity: 0.4;  transform: scale(1.05); }
-  100% { opacity: 0;    transform: scale(1); }
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
 }
 
 .beacon-ring {
   transform-box: fill-box;
   transform-origin: center;
-  animation: beacon-ring 0.8s linear forwards;
+  animation: beacon-ring 1.2s ease-out infinite;
   pointer-events: none;
 }
-

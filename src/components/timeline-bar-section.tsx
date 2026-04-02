@@ -1,5 +1,5 @@
 import { ScaleTime } from "d3-scale";
-import { For, Show, createEffect, createSignal } from "solid-js";
+import { For, Show } from "solid-js";
 import {
   BAR_GAP,
   BLOCK_HEIGHT,
@@ -71,15 +71,6 @@ export const BarSectionRenderer = (props: {
                 props.highlightedPeriodId != null &&
                 props.highlightedPeriodId !== item.id;
 
-              const [beaconActive, setBeaconActive] = createSignal(false);
-              let beaconTimer: ReturnType<typeof setTimeout> | undefined;
-              createEffect(() => {
-                if (isHighlighted()) {
-                  clearTimeout(beaconTimer);
-                  setBeaconActive(true);
-                  beaconTimer = setTimeout(() => setBeaconActive(false), 800);
-                }
-              });
 
               const handleClick = () => {
                 props.onItemClick?.(item);
@@ -124,7 +115,7 @@ export const BarSectionRenderer = (props: {
                   >
                     <title>{item.name}</title>
                   </rect>
-                  <Show when={beaconActive()}>
+                  <Show when={isHighlighted()}>
                     <rect
                       x={barX()}
                       y={barY()}
@@ -133,8 +124,8 @@ export const BarSectionRenderer = (props: {
                       rx={3}
                       ry={3}
                       fill="none"
-                      stroke="#3b82f6"
-                      stroke-width={6}
+                      stroke={colorScale(item.id)}
+                      stroke-width={4}
                       pointer-events="none"
                       class="beacon-ring"
                     />
