@@ -4,13 +4,14 @@ interface TimelineSVGProps {
   children: JSX.Element;
   width: number;
   height: number;
+  viewX: number;
+  viewWidth: number;
   title?: string;
   description?: string;
 }
 
 /**
- * TimelineSVG - A scrollable SVG container component
- * Provides a large horizontal canvas with keyboard navigation support
+ * TimelineSVG - SVG container with viewBox-based zoom/pan
  */
 export function TimelineSVG(props: TimelineSVGProps) {
   const titleId = "timeline-title";
@@ -20,9 +21,10 @@ export function TimelineSVG(props: TimelineSVGProps) {
       <svg
         width={props.width}
         height={props.height}
-        viewBox={`0 0 ${props.width} ${props.height}`}
+        viewBox={`${props.viewX} 0 ${props.viewWidth} ${props.height}`}
+        preserveAspectRatio="none"
         xmlns="http://www.w3.org/2000/svg"
-        class="bg-white mx-auto"
+        class="bg-white mx-auto block"
         role="img"
         aria-labelledby={`${titleId} ${descId}`}
       >

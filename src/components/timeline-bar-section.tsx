@@ -46,6 +46,7 @@ export const BarSectionRenderer = (props: {
   onItemClick?: (period: Period) => void;
   highlightedPeriodId?: string | null;
   milestones?: Milestone[];
+  textScaleX?: number;
 }) => {
   return (
     <g role="group" aria-label={`${props.label} region`}>
@@ -66,6 +67,7 @@ export const BarSectionRenderer = (props: {
           milestones={props.milestones!}
           y1={props.startHeight}
           y2={props.startHeight + props.data.length * (BLOCK_HEIGHT + BAR_GAP) + SECTION_HEADER_PADDING}
+          textScaleX={props.textScaleX}
         />
       </Show>
 
@@ -151,6 +153,7 @@ export const BarSectionRenderer = (props: {
                     font-size="11"
                     fill="white"
                     clip-path={`url(#${clipId()})`}
+                    transform={`translate(${barX() + LABEL_PADDING}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(barX() + LABEL_PADDING)}, 0)`}
                     style={{
                       "text-shadow": "0 1px 2px rgba(0,0,0,0.5)",
                       "pointer-events": "none",
@@ -171,6 +174,7 @@ export const BarSectionRenderer = (props: {
         font-weight="600"
         font-size="18"
         aria-hidden="true"
+        transform={`translate(10, 0) scale(${props.textScaleX ?? 1}, 1) translate(-10, 0)`}
       >
         {props.label}
       </text>

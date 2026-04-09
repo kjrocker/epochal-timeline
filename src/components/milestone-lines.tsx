@@ -13,6 +13,7 @@ interface MilestoneLinesProps {
   stroke?: string;
   strokeWidth?: number;
   dashed?: boolean;
+  textScaleX?: number;
 }
 
 export function MilestoneLines(props: MilestoneLinesProps) {
@@ -61,6 +62,7 @@ export function MilestoneLines(props: MilestoneLinesProps) {
               fill={stroke()}
               text-anchor="start"
               dominant-baseline="hanging"
+              transform={`translate(${mx() + 3}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(mx() + 3)}, 0)`}
             >
               {milestone.name}
             </text>

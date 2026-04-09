@@ -17,6 +17,7 @@ interface TimelineProps {
   sections: BarSection[];
   width: number;
   height: number;
+  textScaleX?: number;
   onItemClick?: (period: Period) => void;
   highlightedPeriodId?: string | null;
   globalMilestones?: Milestone[];
@@ -46,6 +47,7 @@ export function TimelineContent(props: TimelineProps) {
     [props.min, props.max],
     [TIMELINE_PADDING, props.width - TIMELINE_PADDING],
   );
+  const scaleX = () => props.textScaleX ?? 1;
   return (
     <g>
       {/* Background */}
@@ -60,7 +62,7 @@ export function TimelineContent(props: TimelineProps) {
       />
 
       {/* Time axis at top */}
-      <TimeAxis x={x} y={0} width={props.width} position="top" />
+      <TimeAxis x={x} y={0} width={props.width} position="top" textScaleX={scaleX()} />
 
       {/* Global milestone lines spanning all sections (rendered first so bars paint on top) */}
       <Show when={props.globalMilestones && props.globalMilestones.length > 0}>
@@ -72,6 +74,7 @@ export function TimelineContent(props: TimelineProps) {
           stroke="#374151"
           strokeWidth={1.5}
           dashed={false}
+          textScaleX={scaleX()}
         />
       </Show>
 
@@ -92,6 +95,7 @@ export function TimelineContent(props: TimelineProps) {
               onItemClick={props.onItemClick}
               highlightedPeriodId={props.highlightedPeriodId}
               milestones={section.milestones}
+              textScaleX={scaleX()}
             />
           );
         }}
@@ -103,6 +107,7 @@ export function TimelineContent(props: TimelineProps) {
         y={props.height - AXIS_TOTAL_HEIGHT}
         width={props.width}
         position="bottom"
+        textScaleX={scaleX()}
       />
     </g>
   );

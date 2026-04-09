@@ -7,6 +7,7 @@ interface TimeAxisProps {
   y: number;
   width: number;
   position?: "top" | "bottom";
+  textScaleX?: number;
 }
 
 const AXIS_HEIGHT = 28;
@@ -100,6 +101,7 @@ export function TimeAxis(props: TimeAxisProps) {
               text-anchor="middle"
               font-size="10"
               fill="#374151"
+              transform={`translate(${props.x(tick)}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(props.x(tick))}, 0)`}
             >
               {formatYear(tick)}
             </text>

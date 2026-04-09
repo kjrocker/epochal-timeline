@@ -10,6 +10,7 @@ import { getGlobalData } from "../data";
 import { BarSection } from "../components/timeline-bar-section";
 import { Period } from "../data/periods";
 import { PeriodDrawer } from "../components/period-drawer";
+import { ViewportSlider } from "../components/viewport-slider";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -18,11 +19,45 @@ export const Route = createFileRoute("/")({
   }),
 });
 
+const TOTAL_WIDTH = MIN_TIMELINE_WIDTH;
+const MIN_VIEW_WIDTH = 200;
+const ZOOM_FACTOR = 1.1;
+
+function clampView(x: number, w: number): [number, number] {
+  const cw = Math.max(MIN_VIEW_WIDTH, Math.min(w, TOTAL_WIDTH));
+  const cx = Math.max(0, Math.min(x, TOTAL_WIDTH - cw));
+  return [cx, cw];
+}
+
 function Home() {
   const [data] = createResource(() => getGlobalData());
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [highlightedPeriodId, setHighlightedPeriodId] = createSignal<string | null>(null);
+  const [viewX, setViewX] = createSignal(0);
+  const [viewWidth, setViewWidth] = createSignal(TOTAL_WIDTH);
+
+  let svgContainerRef!: HTMLDivElement;
+
+  const handleViewChange = (x: number, w: number) => {
+    const [cx, cw] = clampView(x, w);
+    setViewX(cx);
+    setViewWidth(cw);
+  };
+
+  const handleWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    const rect = svgContainerRef.getBoundingClientRect();
+    const cursorRatio = (e.clientX - rect.left) / rect.width;
+    const cursorSvgX = viewX() + cursorRatio * viewWidth();
+
+    const factor = e.deltaY > 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR;
+    const newW = viewWidth() * factor;
+    const newX = cursorSvgX - cursorRatio * newW;
+    const [cx, cw] = clampView(newX, newW);
+    setViewX(cx);
+    setViewWidth(cw);
+  };
 
   const allPeriods = createMemo(() => {
     const d = data();
@@ -60,26 +95,36 @@ function Home() {
                 })
               );
               const height = calculateTimelineHeight(sections);
-              const width = MIN_TIMELINE_WIDTH;
 
               return (
-                <TimelineSVG
-                  width={width}
-                  height={height}
-                  title="Global Historical Periods Timeline"
-                  description="Interactive timeline showing historical periods across Europe, Asia, Africa, North America, and South America. Use Tab to navigate between periods."
-                >
-                  <TimelineContent
-                    max={data().max}
-                    min={data().min}
-                    sections={sections}
-                    width={width}
+                <div ref={svgContainerRef} onWheel={handleWheel} class="mx-auto" style={{ width: `${TOTAL_WIDTH}px` }}>
+                  <TimelineSVG
+                    width={TOTAL_WIDTH}
                     height={height}
-                    onItemClick={handleItemClick}
-                    highlightedPeriodId={highlightedPeriodId()}
-                    globalMilestones={data().milestones.global}
+                    viewX={viewX()}
+                    viewWidth={viewWidth()}
+                    title="Global Historical Periods Timeline"
+                    description="Interactive timeline showing historical periods across Europe, Asia, Africa, North America, and South America. Use Tab to navigate between periods."
+                  >
+                    <TimelineContent
+                      max={data().max}
+                      min={data().min}
+                      sections={sections}
+                      width={TOTAL_WIDTH}
+                      height={height}
+                      textScaleX={viewWidth() / TOTAL_WIDTH}
+                      onItemClick={handleItemClick}
+                      highlightedPeriodId={highlightedPeriodId()}
+                      globalMilestones={data().milestones.global}
+                    />
+                  </TimelineSVG>
+                  <ViewportSlider
+                    viewX={viewX()}
+                    viewWidth={viewWidth()}
+                    totalWidth={TOTAL_WIDTH}
+                    onViewChange={handleViewChange}
                   />
-                </TimelineSVG>
+                </div>
               );
             }}
         </Show>
