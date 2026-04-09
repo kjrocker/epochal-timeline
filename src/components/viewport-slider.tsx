@@ -12,6 +12,7 @@ const HANDLE_WIDTH = 8;
 
 export function ViewportSlider(props: ViewportSliderProps) {
   let trackRef!: HTMLDivElement;
+  let skipNextClick = false;
 
   const [dragging, setDragging] = createSignal<
     "pan" | "resize-left" | "resize-right" | null
@@ -74,10 +75,12 @@ export function ViewportSlider(props: ViewportSliderProps) {
   }
 
   function onPointerUp() {
+    if (dragging()) skipNextClick = true;
     setDragging(null);
   }
 
   function onTrackClick(e: MouseEvent) {
+    if (skipNextClick) { skipNextClick = false; return; }
     if (dragging()) return;
     const rect = trackRef.getBoundingClientRect();
     const clickRatio = (e.clientX - rect.left) / rect.width;
@@ -88,7 +91,7 @@ export function ViewportSlider(props: ViewportSliderProps) {
   }
 
   // Cleanup listeners
-  const handleGlobalUp = () => setDragging(null);
+  const handleGlobalUp = () => { if (dragging()) skipNextClick = true; setDragging(null); };
   document.addEventListener("pointerup", handleGlobalUp);
   onCleanup(() => document.removeEventListener("pointerup", handleGlobalUp));
 
