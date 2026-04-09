@@ -22,7 +22,7 @@ export function TimelineSVG(props: TimelineSVGProps) {
         height={props.height}
         viewBox={`0 0 ${props.width} ${props.height}`}
         xmlns="http://www.w3.org/2000/svg"
-        class="bg-white margin-x-auto"
+        class="bg-white mx-auto"
         role="img"
         aria-labelledby={`${titleId} ${descId}`}
       >
