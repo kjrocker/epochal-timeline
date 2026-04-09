@@ -146,22 +146,23 @@ export const BarSectionRenderer = (props: {
                       class="beacon-ring"
                     />
                   </Show>
-                  <text
-                    x={barX() + LABEL_PADDING}
-                    y={barY() + BLOCK_HEIGHT / 2}
-                    dominant-baseline="middle"
-                    font-size="11"
-                    fill="white"
-                    clip-path={`url(#${clipId()})`}
-                    transform={`translate(${barX() + LABEL_PADDING}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(barX() + LABEL_PADDING)}, 0)`}
-                    style={{
-                      "text-shadow": "0 1px 2px rgba(0,0,0,0.5)",
-                      "pointer-events": "none",
-                    }}
-                    aria-hidden="true"
-                  >
-                    {item.name}
-                  </text>
+                  <g clip-path={`url(#${clipId()})`}>
+                    <text
+                      x={barX() + LABEL_PADDING}
+                      y={barY() + BLOCK_HEIGHT / 2}
+                      dominant-baseline="middle"
+                      font-size="11"
+                      fill="white"
+                      transform={`translate(${barX() + LABEL_PADDING}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(barX() + LABEL_PADDING)}, 0)`}
+                      style={{
+                        "text-shadow": "0 1px 2px rgba(0,0,0,0.5)",
+                        "pointer-events": "none",
+                      }}
+                      aria-hidden="true"
+                    >
+                      {item.name}
+                    </text>
+                  </g>
                 </g>
               );
             }}
