@@ -8,11 +8,15 @@ import {
   SECTION_HEADER_PADDING,
 } from "./constants";
 import { Period } from "../data/periods";
+import { Milestone } from "../data/milestones";
+import { MilestoneLines } from "./milestone-lines";
+import styles from "./timeline-bar-section.module.css";
 
 export interface BarSection {
   type: "bar";
   label: string;
   data: Period[][];
+  milestones?: Milestone[];
 }
 
 export const getTotalHeight = (section: BarSection) =>
@@ -41,6 +45,7 @@ export const BarSectionRenderer = (props: {
   startHeight: number;
   onItemClick?: (period: Period) => void;
   highlightedPeriodId?: string | null;
+  milestones?: Milestone[];
 }) => {
   return (
     <g role="group" aria-label={`${props.label} region`}>
@@ -52,6 +57,15 @@ export const BarSectionRenderer = (props: {
           y2={props.startHeight}
           stroke="#e5e7eb"
           aria-hidden="true"
+        />
+      </Show>
+
+      <Show when={props.milestones && props.milestones.length > 0}>
+        <MilestoneLines
+          x={props.x}
+          milestones={props.milestones!}
+          y1={props.startHeight}
+          y2={props.startHeight + props.data.length * (BLOCK_HEIGHT + BAR_GAP) + SECTION_HEADER_PADDING}
         />
       </Show>
 
@@ -87,7 +101,7 @@ export const BarSectionRenderer = (props: {
                   role="listitem"
                   tabindex="0"
                   aria-label={a11yLabel()}
-                  class="focus:outline-none cursor-pointer"
+                  class={`focus:outline-none cursor-pointer ${styles.bar}`}
                   onClick={handleClick}
                   onKeyDown={handleKeyDown}
                 >

@@ -52,10 +52,11 @@ function Home() {
         <Show when={data()}>
             {(data) => {
               const sections = Object.entries(data().periods).map(
-                (entry): BarSection => ({
+                ([continent, rows]): BarSection => ({
                   type: "bar",
-                  label: entry[0],
-                  data: entry[1],
+                  label: continent,
+                  data: rows,
+                  milestones: data().milestones.byContinent[continent] ?? [],
                 })
               );
               const height = calculateTimelineHeight(sections);
@@ -76,6 +77,7 @@ function Home() {
                     height={height}
                     onItemClick={handleItemClick}
                     highlightedPeriodId={highlightedPeriodId()}
+                    globalMilestones={data().milestones.global}
                   />
                 </TimelineSVG>
               );

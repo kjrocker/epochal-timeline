@@ -1,0 +1,72 @@
+import { ScaleTime } from "d3-scale";
+import { For } from "solid-js";
+import { Milestone } from "../data/milestones";
+import styles from "./milestone-lines.module.css";
+
+const LABEL_STAGGER_OFFSETS = [0, 14, 28];
+
+interface MilestoneLinesProps {
+  x: ScaleTime<number, number, never>;
+  milestones: Milestone[];
+  y1: number;
+  y2: number;
+  stroke?: string;
+  strokeWidth?: number;
+  dashed?: boolean;
+}
+
+export function MilestoneLines(props: MilestoneLinesProps) {
+  const sorted = () =>
+    [...props.milestones].sort(
+      (a, b) => a.date.getTime() - b.date.getTime()
+    );
+
+  return (
+    <For each={sorted()}>
+      {(milestone, idx) => {
+        const mx = () => props.x(milestone.date);
+        const staggerY = () => LABEL_STAGGER_OFFSETS[idx() % LABEL_STAGGER_OFFSETS.length];
+        const labelY = () => props.y1 + 4 + staggerY();
+        const stroke = () => props.stroke ?? "#9ca3af";
+        const strokeWidth = () => props.strokeWidth ?? 1;
+
+        return (
+          <g class={styles.line}>
+            <title>{milestone.name}</title>
+            {/* Invisible wide hit target */}
+            <line
+              x1={mx()}
+              x2={mx()}
+              y1={props.y1}
+              y2={props.y2}
+              stroke="transparent"
+              stroke-width={12}
+            />
+            <line
+              class={styles.visible}
+              x1={mx()}
+              x2={mx()}
+              y1={props.y1}
+              y2={props.y2}
+              stroke={stroke()}
+              stroke-width={strokeWidth()}
+              stroke-dasharray={props.dashed !== false ? "4 2" : undefined}
+              style={{ "pointer-events": "none" }}
+            />
+            <text
+              class={styles.label}
+              x={mx() + 3}
+              y={labelY()}
+              font-size="10"
+              fill={stroke()}
+              text-anchor="start"
+              dominant-baseline="hanging"
+            >
+              {milestone.name}
+            </text>
+          </g>
+        );
+      }}
+    </For>
+  );
+}

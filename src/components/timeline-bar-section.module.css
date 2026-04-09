@@ -1,0 +1,7 @@
+.bar {
+  transition: filter 0.15s ease;
+}
+
+.bar:hover {
+  filter: brightness(1.2);
+}

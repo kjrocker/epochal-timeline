@@ -1,0 +1,20 @@
+.line {
+  cursor: default;
+}
+
+.visible {
+  transition: stroke-width 0.15s ease;
+}
+
+.label {
+  transition: font-weight 0.15s ease;
+  pointer-events: none;
+}
+
+.line:hover .visible {
+  stroke-width: 3;
+}
+
+.line:hover .label {
+  font-weight: 700;
+}

@@ -1,5 +1,5 @@
 import { scaleUtc } from "d3-scale";
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { TIMELINE_PADDING } from "./constants";
 import { TimeAxis, AXIS_TOTAL_HEIGHT } from "./time-axis";
 import {
@@ -8,6 +8,8 @@ import {
   getTotalHeight,
 } from "./timeline-bar-section";
 import { Period } from "../data/periods";
+import { Milestone } from "../data/milestones";
+import { MilestoneLines } from "./milestone-lines";
 
 interface TimelineProps {
   max: Date;
@@ -17,6 +19,7 @@ interface TimelineProps {
   height: number;
   onItemClick?: (period: Period) => void;
   highlightedPeriodId?: string | null;
+  globalMilestones?: Milestone[];
 }
 
 /** Padding between last section and bottom axis */
@@ -59,6 +62,19 @@ export function TimelineContent(props: TimelineProps) {
       {/* Time axis at top */}
       <TimeAxis x={x} y={0} width={props.width} position="top" />
 
+      {/* Global milestone lines spanning all sections (rendered first so bars paint on top) */}
+      <Show when={props.globalMilestones && props.globalMilestones.length > 0}>
+        <MilestoneLines
+          x={x}
+          milestones={props.globalMilestones!}
+          y1={AXIS_TOTAL_HEIGHT}
+          y2={props.height - AXIS_TOTAL_HEIGHT}
+          stroke="#374151"
+          strokeWidth={1.5}
+          dashed={false}
+        />
+      </Show>
+
       {/* Sections offset by axis height */}
       <For each={props.sections}>
         {(section, idx) => {
@@ -75,6 +91,7 @@ export function TimelineContent(props: TimelineProps) {
               startHeight={height}
               onItemClick={props.onItemClick}
               highlightedPeriodId={props.highlightedPeriodId}
+              milestones={section.milestones}
             />
           );
         }}
