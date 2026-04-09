@@ -168,16 +168,6 @@ export const BarSectionRenderer = (props: {
           </For>
         )}
       </For>
-      <text
-        x={10}
-        y={props.startHeight + BLOCK_HEIGHT}
-        font-weight="600"
-        font-size="18"
-        aria-hidden="true"
-        transform={`translate(10, 0) scale(${props.textScaleX ?? 1}, 1) translate(-10, 0)`}
-      >
-        {props.label}
-      </text>
     </g>
   );
 };

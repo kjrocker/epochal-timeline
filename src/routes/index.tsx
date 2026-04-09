@@ -11,6 +11,7 @@ import { BarSection } from "../components/timeline-bar-section";
 import { Period } from "../data/periods";
 import { PeriodDrawer } from "../components/period-drawer";
 import { ViewportSlider } from "../components/viewport-slider";
+import { SectionLabelOverlay } from "../components/section-label-overlay";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -97,27 +98,32 @@ function Home() {
               const height = calculateTimelineHeight(sections);
 
               return (
-                <div ref={svgContainerRef} onWheel={handleWheel} class="mx-auto" style={{ width: `${TOTAL_WIDTH}px` }}>
-                  <TimelineSVG
-                    width={TOTAL_WIDTH}
-                    height={height}
-                    viewX={viewX()}
-                    viewWidth={viewWidth()}
-                    title="Global Historical Periods Timeline"
-                    description="Interactive timeline showing historical periods across Europe, Asia, Africa, North America, and South America. Use Tab to navigate between periods."
-                  >
-                    <TimelineContent
-                      max={data().max}
-                      min={data().min}
-                      sections={sections}
-                      width={TOTAL_WIDTH}
-                      height={height}
-                      textScaleX={viewWidth() / TOTAL_WIDTH}
-                      onItemClick={handleItemClick}
-                      highlightedPeriodId={highlightedPeriodId()}
-                      globalMilestones={data().milestones.global}
-                    />
-                  </TimelineSVG>
+                <div class="mx-auto" style={{ width: `${TOTAL_WIDTH}px` }}>
+                  <div class="relative">
+                    <SectionLabelOverlay sections={sections} />
+                    <div ref={svgContainerRef} onWheel={handleWheel}>
+                      <TimelineSVG
+                        width={TOTAL_WIDTH}
+                        height={height}
+                        viewX={viewX()}
+                        viewWidth={viewWidth()}
+                        title="Global Historical Periods Timeline"
+                        description="Interactive timeline showing historical periods across Europe, Asia, Africa, North America, and South America. Use Tab to navigate between periods."
+                      >
+                        <TimelineContent
+                          max={data().max}
+                          min={data().min}
+                          sections={sections}
+                          width={TOTAL_WIDTH}
+                          height={height}
+                          textScaleX={viewWidth() / TOTAL_WIDTH}
+                          onItemClick={handleItemClick}
+                          highlightedPeriodId={highlightedPeriodId()}
+                          globalMilestones={data().milestones.global}
+                        />
+                      </TimelineSVG>
+                    </div>
+                  </div>
                   <ViewportSlider
                     viewX={viewX()}
                     viewWidth={viewWidth()}
