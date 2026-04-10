@@ -66,7 +66,11 @@ export const BarSectionRenderer = (props: {
           x={props.x}
           milestones={props.milestones!}
           y1={props.startHeight}
-          y2={props.startHeight + props.data.length * (BLOCK_HEIGHT + BAR_GAP) + SECTION_HEADER_PADDING}
+          y2={
+            props.startHeight +
+            props.data.length * (BLOCK_HEIGHT + BAR_GAP) +
+            SECTION_HEADER_PADDING
+          }
           textScaleX={props.textScaleX}
         />
       </Show>
@@ -83,10 +87,6 @@ export const BarSectionRenderer = (props: {
                 `${item.name}, from ${formatDateForA11y(item.start)} to ${formatDateForA11y(item.end)}`;
 
               const isHighlighted = () => props.highlightedPeriodId === item.id;
-              const isDimmed = () =>
-                props.highlightedPeriodId != null &&
-                props.highlightedPeriodId !== item.id;
-
 
               const handleClick = () => {
                 props.onItemClick?.(item);
@@ -127,7 +127,7 @@ export const BarSectionRenderer = (props: {
                     ry={3}
                     stroke={isHighlighted() ? "white" : "none"}
                     stroke-width={isHighlighted() ? 3 : 0}
-                    class="timeline-bar"
+                    class={styles.timelineBar}
                   >
                     <title>{item.name}</title>
                   </rect>
@@ -143,7 +143,7 @@ export const BarSectionRenderer = (props: {
                       stroke={colorScale(item.id)}
                       stroke-width={4}
                       pointer-events="none"
-                      class="beacon-ring"
+                      class={styles.beaconRing}
                     />
                   </Show>
                   <g clip-path={`url(#${clipId()})`}>
@@ -151,7 +151,7 @@ export const BarSectionRenderer = (props: {
                       x={barX() + LABEL_PADDING}
                       y={barY() + BLOCK_HEIGHT / 2}
                       dominant-baseline="middle"
-                      font-size="11"
+                      font-size="16"
                       fill="white"
                       transform={`translate(${barX() + LABEL_PADDING}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(barX() + LABEL_PADDING)}, 0)`}
                       style={{

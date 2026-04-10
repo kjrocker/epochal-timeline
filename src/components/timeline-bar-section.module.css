@@ -5,3 +5,31 @@
 .bar:hover {
   filter: brightness(1.2);
 }
+
+.bar:focus .timelineBar,
+.bar:focus-visible .timelineBar {
+  stroke: #1d4ed8;
+  stroke-width: 3;
+}
+
+@keyframes beaconRing {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+
+.beaconRing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beaconRing 1.2s ease-out infinite;
+  pointer-events: none;
+}
