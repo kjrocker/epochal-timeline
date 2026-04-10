@@ -3,7 +3,7 @@
  */
 export const createRows = <T extends { start: Date; end: Date }>(
   data: T[]
-): T[][] => {
+): (T & { row: number })[][] => {
   if (data.length === 0) {
     return [];
   }

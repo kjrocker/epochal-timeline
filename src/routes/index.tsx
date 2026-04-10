@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/solid-router";
-import { createResource, createSignal, createMemo, Show } from "solid-js";
+import { createResource, createSignal, createMemo, Show, onCleanup } from "solid-js";
 import { TimelineSVG } from "../components/timeline-svg";
 import {
   TimelineContent,
@@ -37,8 +37,20 @@ function Home() {
   const [highlightedPeriodId, setHighlightedPeriodId] = createSignal<string | null>(null);
   const [viewX, setViewX] = createSignal(0);
   const [viewWidth, setViewWidth] = createSignal(TOTAL_WIDTH);
+  const [containerWidth, setContainerWidth] = createSignal(TOTAL_WIDTH);
 
   let svgContainerRef!: HTMLDivElement;
+
+  const attachResizeObserver = (el: HTMLDivElement) => {
+    svgContainerRef = el;
+    setContainerWidth(el.clientWidth || TOTAL_WIDTH);
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect.width;
+      if (w) setContainerWidth(w);
+    });
+    ro.observe(el);
+    onCleanup(() => ro.disconnect());
+  };
 
   const handleViewChange = (x: number, w: number) => {
     const [cx, cw] = clampView(x, w);
@@ -47,6 +59,7 @@ function Home() {
   };
 
   const handleWheel = (e: WheelEvent) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
     const rect = svgContainerRef.getBoundingClientRect();
     const cursorRatio = (e.clientX - rect.left) / rect.width;
@@ -90,8 +103,7 @@ function Home() {
         transition: "padding-right 260ms cubic-bezier(0.2, 0.8, 0.2, 1)",
       }}
     >
-      <div class="overflow-x-auto">
-        <div class="flex flex-col p-2">
+      <div class="flex flex-col p-2">
         <header class="mb-4 pb-3" style={{ "border-bottom": "1px solid var(--color-rule)" }}>
           <h1
             style={{
@@ -128,12 +140,11 @@ function Home() {
               const height = calculateTimelineHeight(sections);
 
               return (
-                <div class="mx-auto" style={{ width: `${TOTAL_WIDTH}px` }}>
+                <div class="w-full">
                   <div class="relative">
                     <SectionLabelOverlay sections={sections} />
-                    <div ref={svgContainerRef} onWheel={handleWheel}>
+                    <div ref={attachResizeObserver} onWheel={handleWheel}>
                       <TimelineSVG
-                        width={TOTAL_WIDTH}
                         height={height}
                         viewX={viewX()}
                         viewWidth={viewWidth()}
@@ -146,7 +157,7 @@ function Home() {
                           sections={sections}
                           width={TOTAL_WIDTH}
                           height={height}
-                          textScaleX={viewWidth() / TOTAL_WIDTH}
+                          textScaleX={viewWidth() / containerWidth()}
                           onItemClick={handleItemClick}
                           highlightedPeriodId={highlightedPeriodId()}
                           globalMilestones={data().milestones.global}
@@ -164,7 +175,6 @@ function Home() {
               );
             }}
         </Show>
-        </div>
       </div>
       <PeriodDrawer period={selectedPeriod()} onClose={handleDrawerClose} allPeriods={allPeriods()} onHighlightPeriod={setHighlightedPeriodId} onItemClick={handleItemClick} />
     </div>

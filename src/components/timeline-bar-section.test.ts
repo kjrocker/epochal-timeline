@@ -17,6 +17,7 @@ const makePeriod = (id: string): Period => ({
   continents: [Continent.EUROPE],
   regions: ["France"],
   type: ["Political"],
+  group: "Test",
   start: new Date(),
   end: new Date(),
 });

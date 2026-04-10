@@ -2,7 +2,6 @@ import { type JSX } from "solid-js";
 
 interface TimelineSVGProps {
   children: JSX.Element;
-  width: number;
   height: number;
   viewX: number;
   viewWidth: number;
@@ -19,12 +18,12 @@ export function TimelineSVG(props: TimelineSVGProps) {
 
   return (
       <svg
-        width={props.width}
+        width="100%"
         height={props.height}
         viewBox={`${props.viewX} 0 ${props.viewWidth} ${props.height}`}
         preserveAspectRatio="none"
         xmlns="http://www.w3.org/2000/svg"
-        class="bg-white mx-auto block"
+        class="bg-white block"
         role="img"
         aria-labelledby={`${titleId} ${descId}`}
       >
