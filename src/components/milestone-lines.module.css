@@ -12,9 +12,10 @@
 }
 
 .line:hover .visible {
-  stroke-width: 3;
+  stroke-width: 2.5;
 }
 
 .line:hover .label {
-  font-weight: 700;
+  font-weight: 600;
+  font-style: normal;
 }

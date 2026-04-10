@@ -57,6 +57,9 @@ export function TimeAxis(props: TimeAxisProps) {
       ? axisLineY() - MAJOR_TICK_HEIGHT - 4
       : axisLineY() + MAJOR_TICK_HEIGHT + 12;
 
+  // Hairline parallel to the main axis, offset toward the labels, for an engraved feel
+  const hairlineY = () => (isTop() ? labelY() - 6 : labelY() + 2);
+
   return (
     <g class="time-axis" aria-hidden="true">
       {/* Axis line */}
@@ -65,7 +68,17 @@ export function TimeAxis(props: TimeAxisProps) {
         x2={props.width - TIMELINE_PADDING}
         y1={axisLineY()}
         y2={axisLineY()}
-        stroke="#9ca3af"
+        stroke="var(--color-rule)"
+        stroke-width="1"
+      />
+
+      {/* Framing hairline near labels */}
+      <line
+        x1={TIMELINE_PADDING}
+        x2={props.width - TIMELINE_PADDING}
+        y1={hairlineY()}
+        y2={hairlineY()}
+        stroke="var(--color-rule-soft)"
         stroke-width="1"
       />
 
@@ -77,7 +90,7 @@ export function TimeAxis(props: TimeAxisProps) {
             x2={props.x(tick)}
             y1={minorTickY1()}
             y2={minorTickY2()}
-            stroke="#d1d5db"
+            stroke="var(--color-rule-soft)"
             stroke-width="1"
           />
         )}
@@ -92,15 +105,21 @@ export function TimeAxis(props: TimeAxisProps) {
               x2={props.x(tick)}
               y1={majorTickY1()}
               y2={majorTickY2()}
-              stroke="#6b7280"
+              stroke="var(--color-ink-soft)"
               stroke-width="1"
             />
             <text
               x={props.x(tick)}
               y={labelY()}
               text-anchor="middle"
-              font-size="10"
-              fill="#374151"
+              font-family="var(--font-display)"
+              font-size="11"
+              font-weight="500"
+              fill="var(--color-ink-soft)"
+              style={{
+                "font-variant-caps": "small-caps",
+                "letter-spacing": "0.08em",
+              }}
               transform={`translate(${props.x(tick)}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(props.x(tick))}, 0)`}
             >
               {formatYear(tick)}

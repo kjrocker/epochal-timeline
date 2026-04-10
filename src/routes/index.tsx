@@ -80,11 +80,41 @@ function Home() {
     navigate({ to: "/", search: { period: undefined } });
   };
 
+  const drawerOpen = () => selectedPeriod() !== null;
+
   return (
-    <div class="flex flex-row items-start w-full">
-      <div class="flex-1 overflow-x-auto">
+    <div
+      class="w-full"
+      style={{
+        "padding-right": drawerOpen() ? "24rem" : "0",
+        transition: "padding-right 260ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+      }}
+    >
+      <div class="overflow-x-auto">
         <div class="flex flex-col p-2">
-        <h3 class="text-xl font-semibold mb-2 text-center">Global Historical Periods</h3>
+        <header class="mb-4 pb-3" style={{ "border-bottom": "1px solid var(--color-rule)" }}>
+          <h1
+            style={{
+              "font-family": "var(--font-display)",
+              "font-size": "var(--text-title)",
+              "font-weight": "600",
+              "letter-spacing": "-0.01em",
+              "line-height": "1.05",
+              color: "var(--color-ink)",
+            }}
+          >
+            Global Historical Periods
+          </h1>
+          <p
+            class="mt-1 text-sm italic"
+            style={{
+              "font-family": "var(--font-display)",
+              color: "var(--color-ink-soft)",
+            }}
+          >
+            An archival view of human history, arranged by continent and type
+          </p>
+        </header>
         <Show when={data()}>
             {(data) => {
               const sections = Object.entries(data().periods).map(

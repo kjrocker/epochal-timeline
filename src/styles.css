@@ -3,6 +3,7 @@
 /* @link https://utopia.fyi/type/calculator?c=360,14,1.067,1240,18,1.125,5,2,&s=0.75|0.5|0.25,1.5|2|3|4|6,s-l&g=s,l,xl,12 */
 
 @theme {
+  /* Fluid type scale */
   --text-xs: clamp(0.7686rem, 0.7193rem + 0.2188vw, 0.8889rem);
   --text-sm: clamp(0.8201rem, 0.7464rem + 0.3272vw, 1rem);
   --text-base: clamp(0.875rem, 0.7727rem + 0.4545vw, 1.125rem);
@@ -11,4 +12,87 @@
   --text-2xl: clamp(1.0629rem, 0.8425rem + 0.9798vw, 1.6018rem);
   --text-3xl: clamp(1.1341rem, 0.8609rem + 1.2144vw, 1.802rem);
   --text-4xl: clamp(1.2101rem, 0.8758rem + 1.4857vw, 2.0273rem);
+
+  /* Archival display sizes */
+  --text-section: clamp(1.25rem, 1rem + 0.6vw, 1.6rem);
+  --text-title: clamp(1.75rem, 1.2rem + 1.4vw, 2.5rem);
+
+  /* Typefaces */
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  /* Canvas & surfaces */
+  --color-bone: #f5efe4;
+  --color-bone-deep: #ece4d3;
+  --color-ivory: #fbf7ec;
+  --color-ink: #2a2620;
+  --color-ink-soft: #5b5349;
+  --color-ink-faint: #9a9185;
+  --color-rule: #d8ceBB;
+  --color-rule-soft: #e8dfcb;
+
+  /* Period-type hues — desaturated, print-aged */
+  --color-cultural-tint: #c9b38a;
+  --color-cultural-ink: #6e5328;
+  --color-political-tint: #9da7a3;
+  --color-political-ink: #3e4a46;
+  --color-religious-tint: #b89bae;
+  --color-religious-ink: #5a3f52;
+  --color-social-tint: #a8b89a;
+  --color-social-ink: #3f4e34;
+  --color-economic-tint: #c49576;
+  --color-economic-ink: #6b3a22;
+  --color-technological-tint: #8fa0ae;
+  --color-technological-ink: #2f4152;
+
+  /* Interaction */
+  --color-accent: #8e3f3f;
+  --color-accent-ink: #5a1f1f;
+  --color-focus: #6b4a2b;
+}
+
+html,
+body {
+  background: var(--color-bone);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+.period-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  z-index: 50;
+  transform: translateX(100%);
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: -8px 0 24px rgba(32, 24, 16, 0.06);
+}
+
+.period-drawer--open {
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .period-drawer {
+    transition: none;
+  }
+}
+
+/* Paper grain — tiled SVG turbulence as a single CSS background.
+   Kept at very low opacity; blends into bone canvas. */
+.paper-grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.16  0 0 0 0 0.14  0 0 0 0 0.12  0 0 0 0.035 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  background-repeat: repeat;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

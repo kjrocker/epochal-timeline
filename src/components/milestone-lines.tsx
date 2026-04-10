@@ -3,7 +3,7 @@ import { For } from "solid-js";
 import { Milestone } from "../data/milestones";
 import styles from "./milestone-lines.module.css";
 
-const LABEL_STAGGER_OFFSETS = [0, 14, 28];
+const LABEL_STAGGER_OFFSETS = [0, 18];
 
 interface MilestoneLinesProps {
   x: ScaleTime<number, number, never>;
@@ -28,7 +28,7 @@ export function MilestoneLines(props: MilestoneLinesProps) {
         const mx = () => props.x(milestone.date);
         const staggerY = () => LABEL_STAGGER_OFFSETS[idx() % LABEL_STAGGER_OFFSETS.length];
         const labelY = () => props.y1 + 4 + staggerY();
-        const stroke = () => props.stroke ?? "#9ca3af";
+        const stroke = () => props.stroke ?? "var(--color-ink-soft)";
         const strokeWidth = () => props.strokeWidth ?? 1;
 
         return (
@@ -51,18 +51,20 @@ export function MilestoneLines(props: MilestoneLinesProps) {
               y2={props.y2}
               stroke={stroke()}
               stroke-width={strokeWidth()}
-              stroke-dasharray={props.dashed !== false ? "4 2" : undefined}
+              stroke-dasharray={props.dashed !== false ? "2 4" : undefined}
               style={{ "pointer-events": "none" }}
             />
             <text
               class={styles.label}
-              x={mx() + 3}
+              x={mx() + 4}
               y={labelY()}
-              font-size="10"
+              font-family="var(--font-display)"
+              font-style="italic"
+              font-size="13"
               fill={stroke()}
               text-anchor="start"
               dominant-baseline="hanging"
-              transform={`translate(${mx() + 3}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(mx() + 3)}, 0)`}
+              transform={`translate(${mx() + 4}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(mx() + 4)}, 0)`}
             >
               {milestone.name}
             </text>

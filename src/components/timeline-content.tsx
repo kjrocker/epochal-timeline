@@ -50,15 +50,43 @@ export function TimelineContent(props: TimelineProps) {
   const scaleX = () => props.textScaleX ?? 1;
   return (
     <g>
-      {/* Background */}
+      {/* Paper-grain texture filter */}
+      <defs>
+        <filter id="paper-grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.9"
+            numOctaves="2"
+            stitchTiles="stitch"
+          />
+          <feColorMatrix
+            values="0 0 0 0 0.16
+                    0 0 0 0 0.14
+                    0 0 0 0 0.12
+                    0 0 0 0.05 0"
+          />
+          <feComposite in2="SourceGraphic" operator="in" />
+        </filter>
+      </defs>
+
+      {/* Bone canvas */}
       <rect
         x={0}
         y={0}
         width={props.width}
         height={props.height}
-        fill="white"
-        stroke="#e5e7eb"
-        stroke-width="1"
+        fill="var(--color-bone)"
+      />
+
+      {/* Paper grain overlay */}
+      <rect
+        x={0}
+        y={0}
+        width={props.width}
+        height={props.height}
+        fill="var(--color-ink)"
+        filter="url(#paper-grain)"
+        style={{ "pointer-events": "none" }}
       />
 
       {/* Time axis at top */}
@@ -71,8 +99,8 @@ export function TimelineContent(props: TimelineProps) {
           milestones={props.globalMilestones!}
           y1={AXIS_TOTAL_HEIGHT}
           y2={props.height - AXIS_TOTAL_HEIGHT}
-          stroke="#374151"
-          strokeWidth={1.5}
+          stroke="var(--color-ink)"
+          strokeWidth={1.25}
           dashed={false}
           textScaleX={scaleX()}
         />
@@ -92,6 +120,7 @@ export function TimelineContent(props: TimelineProps) {
               label={section.label}
               data={section.data}
               startHeight={height}
+              sectionHeight={getTotalHeight(section)}
               onItemClick={props.onItemClick}
               highlightedPeriodId={props.highlightedPeriodId}
               milestones={section.milestones}

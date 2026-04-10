@@ -1,5 +1,62 @@
-import { Show, onMount, onCleanup, createEffect } from "solid-js";
+import { Show, onMount, onCleanup, createEffect, createSignal } from "solid-js";
 import { Period } from "../data/periods";
+import { TYPE_COLORS } from "./constants";
+
+function getTypeStyle(type: string): { background: string; color: string } {
+  const key = type.toLowerCase();
+  const match = TYPE_COLORS[key];
+  if (!match) {
+    return { background: "rgba(189,180,161,0.4)", color: "#4A4236" };
+  }
+  // 40% tint + dark ink text
+  return {
+    background: `${match.tint}66`,
+    color: match.ink,
+  };
+}
+
+const headingClass = "text-xs mb-1.5 uppercase";
+const headingStyle = {
+  "font-family": "var(--font-sans)",
+  "font-weight": "600",
+  "letter-spacing": "0.12em",
+  color: "var(--color-ink-soft)",
+};
+
+function NavTag(props: {
+  label: string;
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      class="text-sm transition-colors cursor-pointer"
+      style={{
+        "font-family": "var(--font-display)",
+        "font-style": "italic",
+        color: "var(--color-ink)",
+        background: "transparent",
+        border: "none",
+        padding: "0",
+      }}
+      onMouseEnter={(e) => {
+        (e.currentTarget as HTMLButtonElement).style.color =
+          "var(--color-accent)";
+        props.onMouseEnter();
+      }}
+      onMouseLeave={(e) => {
+        (e.currentTarget as HTMLButtonElement).style.color =
+          "var(--color-ink)";
+        props.onMouseLeave();
+      }}
+      onClick={props.onClick}
+    >
+      {props.label}
+    </button>
+  );
+}
 
 interface PeriodDrawerProps {
   period: Period | null;
@@ -111,22 +168,23 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
   let closeButtonRef: HTMLButtonElement | undefined;
   let previouslyFocusedElement: Element | null = null;
 
-  // Handle escape key
+  const [lastPeriod, setLastPeriod] = createSignal<Period | null>(props.period);
+
+  const isOpen = () => props.period !== null;
+
   const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Escape") {
+    if (e.key === "Escape" && isOpen()) {
       props.onClose();
     }
   };
 
-  // Focus management
   createEffect(() => {
-    if (props.period) {
-      // Store the previously focused element
+    const p = props.period;
+    if (p) {
+      setLastPeriod(p);
       previouslyFocusedElement = document.activeElement;
-      // Focus the close button when drawer opens
       setTimeout(() => closeButtonRef?.focus(), 0);
     } else if (previouslyFocusedElement instanceof HTMLElement) {
-      // Return focus when drawer closes
       previouslyFocusedElement.focus();
       previouslyFocusedElement = null;
     }
@@ -141,45 +199,64 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
   });
 
   return (
-    <aside class="sticky top-0 h-screen w-96 flex flex-col bg-white shadow-xl overflow-hidden">
-      <Show
-        when={props.period}
-        fallback={
-          <div class="flex-1 flex flex-col items-center justify-center p-6 text-center text-gray-500">
-            <svg
-              class="w-12 h-12 mb-4 text-gray-300"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.5"
-                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-            <h2 class="text-base font-semibold text-gray-700 mb-2">
-              Select a Period
-            </h2>
-            <p class="text-sm leading-relaxed">
-              Click any bar on the timeline to view details about that
-              historical period, including dates, regions, and a description.
-            </p>
-          </div>
-        }
-      >
+    <aside
+      class="period-drawer w-96 flex flex-col overflow-hidden"
+      classList={{ "period-drawer--open": isOpen() }}
+      aria-hidden={!isOpen()}
+      style={{
+        background: "var(--color-ivory)",
+        "border-left": "1px solid var(--color-rule)",
+        color: "var(--color-ink)",
+      }}
+    >
+      <Show when={lastPeriod()}>
         {(period) => (
           <>
             {/* Sticky header */}
-            <header class="sticky top-0 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between">
-              <h2 id="drawer-title" class="text-lg font-semibold truncate pr-2">
+            <header
+              class="sticky top-0 px-5 py-4 flex items-center justify-between"
+              style={{
+                background: "var(--color-ivory)",
+                "border-bottom": "1px solid var(--color-rule)",
+              }}
+            >
+              <h2
+                id="drawer-title"
+                class="truncate pr-2"
+                style={{
+                  "font-family": "var(--font-display)",
+                  "font-size": "1.5rem",
+                  "font-weight": "600",
+                  "letter-spacing": "-0.01em",
+                  color: "var(--color-ink)",
+                }}
+              >
                 {period().name}
               </h2>
               <button
                 ref={closeButtonRef}
                 onClick={props.onClose}
-                class="p-2 rounded-md hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                class="p-2 transition-colors focus:outline-none"
+                style={{
+                  color: "var(--color-ink-soft)",
+                  "border-radius": "2px",
+                }}
+                onMouseOver={(e) =>
+                  ((e.currentTarget as HTMLButtonElement).style.background =
+                    "var(--color-bone-deep)")
+                }
+                onMouseOut={(e) =>
+                  ((e.currentTarget as HTMLButtonElement).style.background =
+                    "transparent")
+                }
+                onFocus={(e) =>
+                  ((e.currentTarget as HTMLButtonElement).style.boxShadow =
+                    "0 0 0 2px var(--color-focus)")
+                }
+                onBlur={(e) =>
+                  ((e.currentTarget as HTMLButtonElement).style.boxShadow =
+                    "none")
+                }
                 aria-label="Close drawer"
               >
                 <svg
@@ -199,67 +276,92 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
             </header>
 
             {/* Content */}
-            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+            <div class="flex-1 overflow-y-auto px-5 py-4 space-y-5">
               {/* Dates */}
               <section>
-                <h3 class="text-sm font-medium text-gray-500 mb-1">Period</h3>
-                <p class="text-sm">
-                  {formatDate(period().start)} - {formatDate(period().end)}
+                <h3 class={headingClass} style={headingStyle}>Period</h3>
+                <p class="text-sm" style={{ color: "var(--color-ink)" }}>
+                  {formatDate(period().start)} — {formatDate(period().end)}
                 </p>
-                <p class="text-xs text-gray-500 mt-0.5">
-                  ({period().startDate} - {period().endDate})
+                <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
+                  ({period().startDate} — {period().endDate})
                 </p>
               </section>
 
               {/* Duration */}
               <section>
-                <h3 class="text-sm font-medium text-gray-500 mb-1">Duration</h3>
-                <p class="text-sm">{formatDuration(period().start, period().end)}</p>
-                <p class="text-xs text-gray-500 mt-0.5">
+                <h3 class={headingClass} style={headingStyle}>Duration</h3>
+                <p class="text-sm" style={{ color: "var(--color-ink)" }}>
+                  {formatDuration(period().start, period().end)}
+                </p>
+                <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
                   ~{(getDurationYears(period().start, period().end) / 60).toFixed(1)} lifetimes (60 years each)
                 </p>
-                <p class="text-xs text-gray-500 mt-0.5">
+                <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
                   ~{Math.round(getDurationYears(period().start, period().end) / 25)}–{Math.round(getDurationYears(period().start, period().end) / 16)} generations (16–25 years each)
                 </p>
               </section>
 
-              {/* Type tags */}
+              {/* Type tags — colored to match the bar palette */}
               <Show when={period().type.length > 0}>
                 <section>
-                  <h3 class="text-sm font-medium text-gray-500 mb-1">Type</h3>
-                  <div class="flex flex-wrap gap-1">
-                    {period().type.map((t) => (
-                      <span class="px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded-full">
-                        {t}
-                      </span>
-                    ))}
+                  <h3 class={headingClass} style={headingStyle}>Type</h3>
+                  <div class="flex flex-wrap gap-1.5">
+                    {period().type.map((t) => {
+                      const s = getTypeStyle(t);
+                      return (
+                        <span
+                          class="text-xs px-2 py-0.5"
+                          style={{
+                            background: s.background,
+                            color: s.color,
+                            "border-radius": "2px",
+                            "letter-spacing": "0.02em",
+                          }}
+                        >
+                          {t}
+                        </span>
+                      );
+                    })}
                   </div>
                 </section>
               </Show>
 
-              {/* Continents */}
+              {/* Continents — neutral grouping chips */}
               <section>
-                <h3 class="text-sm font-medium text-gray-500 mb-1">
-                  Continents
-                </h3>
-                <div class="flex flex-wrap gap-1">
+                <h3 class={headingClass} style={headingStyle}>Continents</h3>
+                <div class="flex flex-wrap gap-1.5">
                   {period().continents.map((c) => (
-                    <span class="px-2 py-0.5 bg-green-100 text-green-800 text-xs rounded-full">
+                    <span
+                      class="text-xs px-2 py-0.5"
+                      style={{
+                        background: "var(--color-bone-deep)",
+                        color: "var(--color-ink)",
+                        border: "1px solid var(--color-rule)",
+                        "border-radius": "2px",
+                      }}
+                    >
                       {c}
                     </span>
                   ))}
                 </div>
               </section>
 
-              {/* Regions */}
+              {/* Regions — dotted border variant */}
               <Show when={period().regions.length > 0}>
                 <section>
-                  <h3 class="text-sm font-medium text-gray-500 mb-1">
-                    Regions
-                  </h3>
-                  <div class="flex flex-wrap gap-1">
+                  <h3 class={headingClass} style={headingStyle}>Regions</h3>
+                  <div class="flex flex-wrap gap-1.5">
                     {period().regions.map((r) => (
-                      <span class="px-2 py-0.5 bg-purple-100 text-purple-800 text-xs rounded-full">
+                      <span
+                        class="text-xs px-2 py-0.5"
+                        style={{
+                          background: "transparent",
+                          color: "var(--color-ink)",
+                          border: "1px dashed var(--color-rule)",
+                          "border-radius": "2px",
+                        }}
+                      >
                         {r}
                       </span>
                     ))}
@@ -269,10 +371,11 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
 
               {/* Description */}
               <section>
-                <h3 class="text-sm font-medium text-gray-500 mb-1">
-                  Description
-                </h3>
-                <p class="text-sm text-gray-700 leading-relaxed">
+                <h3 class={headingClass} style={headingStyle}>Description</h3>
+                <p
+                  class="text-sm leading-relaxed"
+                  style={{ color: "var(--color-ink)" }}
+                >
                   {period().description}
                 </p>
               </section>
@@ -280,17 +383,15 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
               {/* Overlapping Periods */}
               <Show when={getOverlappingPeriods(period(), props.allPeriods).length > 0}>
                 <section>
-                  <h3 class="text-sm font-medium text-gray-500 mb-1">Overlapping Periods</h3>
-                  <div class="flex flex-wrap gap-1">
+                  <h3 class={headingClass} style={headingStyle}>Overlapping Periods</h3>
+                  <div class="flex flex-wrap gap-x-3 gap-y-1">
                     {getOverlappingPeriods(period(), props.allPeriods).map((p) => (
-                      <span
-                        class="px-2 py-0.5 bg-amber-100 text-amber-800 text-xs rounded-full cursor-pointer hover:bg-amber-200"
+                      <NavTag
+                        label={p.name}
                         onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
                         onMouseLeave={() => props.onHighlightPeriod?.(null)}
                         onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
-                      >
-                        {p.name}
-                      </span>
+                      />
                     ))}
                   </div>
                 </section>
@@ -299,17 +400,15 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
               {/* Began too late to see */}
               <Show when={getNearbyBefore(period(), props.allPeriods).length > 0}>
                 <section>
-                  <h3 class="text-sm font-medium text-gray-500 mb-1">Began too late to see...</h3>
-                  <div class="flex flex-wrap gap-1">
+                  <h3 class={headingClass} style={headingStyle}>Began too late to see</h3>
+                  <div class="flex flex-wrap gap-x-3 gap-y-1">
                     {getNearbyBefore(period(), props.allPeriods).map((p) => (
-                      <span
-                        class="px-2 py-0.5 bg-teal-100 text-teal-800 text-xs rounded-full cursor-pointer hover:bg-teal-200"
+                      <NavTag
+                        label={p.name}
                         onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
                         onMouseLeave={() => props.onHighlightPeriod?.(null)}
                         onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
-                      >
-                        {p.name}
-                      </span>
+                      />
                     ))}
                   </div>
                 </section>
@@ -318,29 +417,38 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
               {/* Ended too early to see */}
               <Show when={getNearbyAfter(period(), props.allPeriods).length > 0}>
                 <section>
-                  <h3 class="text-sm font-medium text-gray-500 mb-1">Ended too early to see...</h3>
-                  <div class="flex flex-wrap gap-1">
+                  <h3 class={headingClass} style={headingStyle}>Ended too early to see</h3>
+                  <div class="flex flex-wrap gap-x-3 gap-y-1">
                     {getNearbyAfter(period(), props.allPeriods).map((p) => (
-                      <span
-                        class="px-2 py-0.5 bg-rose-100 text-rose-800 text-xs rounded-full cursor-pointer hover:bg-rose-200"
+                      <NavTag
+                        label={p.name}
                         onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
                         onMouseLeave={() => props.onHighlightPeriod?.(null)}
                         onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
-                      >
-                        {p.name}
-                      </span>
+                      />
                     ))}
                   </div>
                 </section>
               </Show>
 
               {/* Wikipedia link */}
-              <section>
+              <section
+                class="pt-2"
+                style={{ "border-top": "1px solid var(--color-rule)" }}
+              >
                 <a
                   href={period().wikipedia}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 hover:underline"
+                  class="inline-flex items-center gap-1.5 text-sm transition-colors"
+                  style={{
+                    "font-family": "var(--font-display)",
+                    "font-style": "italic",
+                    color: "var(--color-accent)",
+                    "text-decoration": "underline",
+                    "text-decoration-color": "var(--color-rule)",
+                    "text-underline-offset": "3px",
+                  }}
                 >
                   <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M12.09 13.119c-.936 1.932-2.217 4.548-2.853 5.728-.616 1.074-1.127.931-1.532.029-1.406-3.321-4.293-9.144-5.651-12.409-.251-.601-.441-.987-.619-1.139-.181-.15-.554-.24-1.122-.271C.103 5.033 0 4.982 0 4.898v-.455l.052-.045c.924-.005 5.401 0 5.401 0l.051.045v.434c0 .119-.075.176-.225.176l-.564.031c-.485.029-.727.164-.727.436 0 .135.053.33.166.601 1.082 2.646 4.818 10.521 4.818 10.521l.136.046 2.411-4.81-.482-1.067-1.658-3.264s-.318-.654-.428-.872c-.728-1.443-.712-1.518-1.447-1.617-.207-.023-.313-.05-.313-.149v-.468l.06-.045h4.292l.113.037v.451c0 .105-.076.15-.227.15l-.308.047c-.792.061-.661.381-.136 1.422l1.582 3.252 1.758-3.504c.293-.64.233-.801.111-.947-.07-.084-.305-.22-.812-.24l-.201-.021c-.052 0-.098-.015-.145-.051-.045-.031-.067-.076-.067-.129v-.427l.061-.045c1.247-.008 4.043 0 4.043 0l.059.045v.436c0 .121-.059.178-.193.178-.646.03-.782.095-1.023.439-.12.186-.375.589-.646 1.039l-2.301 4.273-.065.135 2.792 5.712.17.048 4.396-10.438c.154-.422.129-.722-.064-.895-.197-.172-.346-.273-.857-.295l-.42-.016c-.061 0-.105-.014-.152-.045-.043-.029-.072-.075-.072-.119v-.436l.059-.045h4.961l.041.045v.437c0 .119-.074.149-.209.149-.725.021-1.024.275-1.336.781-.252.418-.545.959-.878 1.652l-5.453 12.449c-.439.996-.771.924-1.216-.012-.994-2.082-2.549-5.471-3.254-7.063z" />

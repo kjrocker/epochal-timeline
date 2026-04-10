@@ -103,41 +103,66 @@ export function ViewportSlider(props: ViewportSliderProps) {
   return (
     <div
       ref={trackRef}
-      class="relative h-5 rounded bg-gray-200 select-none"
-      style={{ cursor: dragging() ? "grabbing" : "default" }}
+      class="relative select-none mt-2"
+      style={{
+        height: "14px",
+        background: "var(--color-bone-deep)",
+        border: "1px solid var(--color-rule)",
+        cursor: dragging() ? "grabbing" : "default",
+      }}
       onClick={onTrackClick}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
     >
       {/* Thumb */}
       <div
-        class="absolute top-0 h-full rounded bg-gray-400 hover:bg-gray-500"
+        class="absolute top-0 h-full transition-colors"
         style={{
           left: thumbLeft(),
           width: thumbWidth(),
           "min-width": `${MIN_THUMB_PX}px`,
+          background: "var(--color-ink-soft)",
+          "border-left": "1px solid var(--color-ink)",
+          "border-right": "1px solid var(--color-ink)",
+          "box-shadow": "inset 0 1px 0 rgba(255,255,255,0.18)",
           cursor: dragging() === "pan" ? "grabbing" : "grab",
         }}
         onPointerDown={(e) => onPointerDown(e, "pan")}
       >
         {/* Left resize handle */}
         <div
-          class="absolute left-0 top-0 h-full"
+          class="absolute left-0 top-0 h-full flex items-center justify-center"
           style={{
             width: `${HANDLE_WIDTH}px`,
             cursor: "ew-resize",
           }}
           onPointerDown={(e) => onPointerDown(e, "resize-left")}
-        />
+        >
+          <div
+            style={{
+              width: "2px",
+              height: "60%",
+              background: "var(--color-bone)",
+            }}
+          />
+        </div>
         {/* Right resize handle */}
         <div
-          class="absolute right-0 top-0 h-full"
+          class="absolute right-0 top-0 h-full flex items-center justify-center"
           style={{
             width: `${HANDLE_WIDTH}px`,
             cursor: "ew-resize",
           }}
           onPointerDown={(e) => onPointerDown(e, "resize-right")}
-        />
+        >
+          <div
+            style={{
+              width: "2px",
+              height: "60%",
+              background: "var(--color-bone)",
+            }}
+          />
+        </div>
       </div>
     </div>
   );

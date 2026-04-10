@@ -24,19 +24,37 @@ export function SectionLabelOverlay(props: SectionLabelOverlayProps) {
             return y + BLOCK_HEIGHT / 2;
           };
 
+          const isAlternate = () => idx() % 2 === 1;
+
           return (
             <div
-              class="absolute left-0 font-semibold text-lg"
+              class="absolute flex items-baseline gap-4"
               style={{
                 top: `${yPos()}px`,
-                left: "8px",
+                left: "12px",
                 "line-height": "1",
-                background:
-                  "linear-gradient(to right, white 70%, transparent)",
-                "padding-right": "24px",
+                "font-family": "var(--font-display)",
+                "font-style": "italic",
+                "font-weight": "500",
+                "font-size": "var(--text-section)",
+                color: "var(--color-ink)",
+                background: isAlternate()
+                  ? "linear-gradient(to right, #ECE4D3 70%, rgba(236,228,211,0))"
+                  : "linear-gradient(to right, #F5EFE4 70%, rgba(245,239,228,0))",
+                "padding-right": "36px",
               }}
             >
-              {section.label}
+              <span>{section.label}</span>
+              <span
+                aria-hidden="true"
+                style={{
+                  display: "inline-block",
+                  width: "80px",
+                  height: "1px",
+                  background: "var(--color-rule)",
+                  "margin-bottom": "2px",
+                }}
+              />
             </div>
           );
         }}
