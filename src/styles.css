@@ -96,3 +96,87 @@ body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Markdown rendering inside the period drawer description. */
+.drawer-prose {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+.drawer-prose > * + * {
+  margin-top: 0.75em;
+}
+.drawer-prose h1,
+.drawer-prose h2,
+.drawer-prose h3,
+.drawer-prose h4,
+.drawer-prose h5,
+.drawer-prose h6 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--color-ink);
+  margin-top: 1.25em;
+  margin-bottom: 0.4em;
+  line-height: 1.25;
+}
+.drawer-prose h1 { font-size: 1.25rem; }
+.drawer-prose h2 { font-size: 1.125rem; }
+.drawer-prose h3 { font-size: 1rem; }
+.drawer-prose h4,
+.drawer-prose h5,
+.drawer-prose h6 { font-size: 0.95rem; }
+.drawer-prose p { margin: 0; }
+.drawer-prose a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-decoration-color: var(--color-rule);
+  text-underline-offset: 3px;
+}
+.drawer-prose a:hover {
+  text-decoration-color: var(--color-accent);
+}
+.drawer-prose em { font-style: italic; }
+.drawer-prose strong { font-weight: 600; color: var(--color-ink); }
+.drawer-prose ul,
+.drawer-prose ol {
+  padding-left: 1.25em;
+  margin: 0;
+}
+.drawer-prose ul { list-style: disc; }
+.drawer-prose ol { list-style: decimal; }
+.drawer-prose li + li { margin-top: 0.25em; }
+.drawer-prose blockquote {
+  margin: 0;
+  padding-left: 0.75em;
+  border-left: 2px solid var(--color-rule);
+  color: var(--color-ink-soft);
+  font-style: italic;
+}
+.drawer-prose code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+  background: var(--color-bone-deep);
+  padding: 0.1em 0.35em;
+  border-radius: 2px;
+}
+.drawer-prose pre {
+  background: var(--color-bone-deep);
+  padding: 0.75em;
+  border-radius: 2px;
+  overflow-x: auto;
+  font-size: 0.85em;
+}
+.drawer-prose pre code {
+  background: transparent;
+  padding: 0;
+}
+.drawer-prose hr {
+  border: 0;
+  border-top: 1px solid var(--color-rule);
+  margin: 1em 0;
+}
+.drawer-prose img {
+  max-width: 100%;
+  height: auto;
+}

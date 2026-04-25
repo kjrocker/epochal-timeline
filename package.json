@@ -18,6 +18,7 @@
     "d3-scale": "^4.0.2",
     "d3-scale-chromatic": "^3.1.0",
     "epochal": "2.0.0",
+    "marked": "^18.0.2",
     "postcss": "^8.5.6",
     "ramda": "^0.32.0",
     "redaxios": "^0.5.1",

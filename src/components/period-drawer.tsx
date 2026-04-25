@@ -1,6 +1,13 @@
 import { Show, onMount, onCleanup, createEffect, createSignal } from "solid-js";
+import { marked } from "marked";
 import { Period } from "../data/periods";
 import { TYPE_COLORS } from "./constants";
+
+marked.use({ gfm: true, breaks: false, async: false });
+
+function renderMarkdown(source: string): string {
+  return marked.parse(source) as string;
+}
 
 function getTypeStyle(type: string): { background: string; color: string } {
   const key = type.toLowerCase();
@@ -370,15 +377,17 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
               </Show>
 
               {/* Description */}
-              <section>
-                <h3 class={headingClass} style={headingStyle}>Description</h3>
-                <p
-                  class="text-sm leading-relaxed"
-                  style={{ color: "var(--color-ink)" }}
-                >
-                  {period().description}
-                </p>
-              </section>
+              <Show when={period().description}>
+                {(description) => (
+                  <section>
+                    <h3 class={headingClass} style={headingStyle}>Description</h3>
+                    <div
+                      class="drawer-prose"
+                      innerHTML={renderMarkdown(description())}
+                    />
+                  </section>
+                )}
+              </Show>
 
               {/* Overlapping Periods */}
               <Show when={getOverlappingPeriods(period(), props.allPeriods).length > 0}>
