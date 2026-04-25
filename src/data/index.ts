@@ -7,6 +7,7 @@ import {
   groupEventsByContinent,
   groupEventsByFirstContinent,
 } from "../lib/group-events";
+import { loadLiterature } from "./literature";
 
 const getMinDate = <T extends { start: Date }>(items: T[]): Date => {
   return new Date(Math.min(...items.map((item) => item.start.getTime())));
@@ -44,14 +45,18 @@ function partitionMilestones(milestones: Milestone[]) {
 export const getGlobalData = async () => {
   const periods = loadPeriods();
   const milestones = loadMilestones();
-  const min = getMinDate(periods);
+  const literaturePeriods = loadLiterature();
+  const min = getMinDate([...periods, ...literaturePeriods]);
   const MIN_MAX_DATE = new Date(2000, 0, 1);
-  const dataMax = getMaxDate(periods);
+  const dataMax = getMaxDate([...periods, ...literaturePeriods]);
   const max = dataMax > MIN_MAX_DATE ? dataMax : MIN_MAX_DATE;
   return {
     min,
     max,
-    periods: map(createRows, groupEventsByFirstContinent(periods)),
+    periods: map(createRows, {
+      Literature: literaturePeriods,
+      ...groupEventsByFirstContinent(periods),
+    }),
     milestones: partitionMilestones(milestones),
   };
 };
