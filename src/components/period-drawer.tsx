@@ -432,6 +432,7 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
               </Show>
 
               {/* Wikipedia link */}
+              <Show when={period().wikipedia}>
               <section
                 class="pt-2"
                 style={{ "border-top": "1px solid var(--color-rule)" }}
@@ -456,6 +457,7 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
                   Read more on Wikipedia
                 </a>
               </section>
+              </Show>
             </div>
           </>
         )}

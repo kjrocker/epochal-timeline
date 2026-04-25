@@ -14,12 +14,12 @@ export enum Continent {
 
 // Zod schema for a single period
 const PeriodSchema = z.object({
-  id: z.string().regex(/^Q\d+$/),
+  id: z.string().regex(/^Q\d+$/).or(z.string().uuid()),
   name: z.string().min(1),
   startDate: z.string().min(1),
   endDate: z.string().min(1),
-  description: z.string().min(1),
-  wikipedia: z.string().url(),
+  description: z.string().optional(),
+  wikipedia: z.string().url().optional(),
   continents: z.array(z.nativeEnum(Continent)),
   regions: z.array(z.string()),
   type: z.array(z.string()),
