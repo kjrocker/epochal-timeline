@@ -10,6 +10,7 @@
     "test": "TZ=UTC vitest"
   },
   "dependencies": {
+    "@js-temporal/polyfill": "^0.5.1",
     "@tailwindcss/postcss": "^4.1.13",
     "@tanstack/router-plugin": "^1.131.35",
     "@tanstack/solid-router": "^1.131.35",
@@ -30,7 +31,7 @@
     "@types/d3-scale": "^4.0.9",
     "@types/d3-scale-chromatic": "^3.1.0",
     "solid-devtools": "^0.34.3",
-    "typescript": "^5.9.2",
+    "typescript": "^6.0.3",
     "vite": "^7.1.10",
     "vite-plugin-solid": "^2.11.9",
     "vitest": "^4.0.16"

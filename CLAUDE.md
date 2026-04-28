@@ -24,17 +24,6 @@ Acts as the "backend" for the application, handling all data loading and non-vis
 
 Loads static data from CSV files at build time, validates with Zod schemas, converts date strings to date ranges using `epochal`, and provides aggregated data through `getData()`, `getPeople()`, and `getEvents()` functions.
 
-### Layout Algorithm (`src/lib/create-rows.ts`)
-
-The `createRows()` function implements a greedy row-packing algorithm to layout overlapping time ranges:
-
-1. Sorts items by start date
-2. For each item, finds the first row where it doesn't overlap with the last item in that row
-3. Creates new rows as needed
-4. Returns an array of rows, where each row contains non-overlapping items
-
-This is used to stack events/people vertically in the timeline without collisions.
-
 ### Dependencies
 
 - **epochal** - Converts human-readable date strings (like "1789" or "July 14, 1789") into exact date ranges

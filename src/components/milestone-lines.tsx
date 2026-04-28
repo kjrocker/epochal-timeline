@@ -1,13 +1,14 @@
 import { ScaleTime } from "d3-scale";
 import { For } from "solid-js";
-import { Milestone } from "../data/milestones";
+import { TimelineEvent } from "../data";
+import { plainDateToDate } from "../lib/plain-date-to-date";
 import styles from "./milestone-lines.module.css";
 
 const LABEL_STAGGER_OFFSETS = [0, 18];
 
 interface MilestoneLinesProps {
   x: ScaleTime<number, number, never>;
-  milestones: Milestone[];
+  milestones: TimelineEvent[];
   y1: number;
   y2: number;
   stroke?: string;
@@ -16,16 +17,19 @@ interface MilestoneLinesProps {
   textScaleX?: number;
 }
 
+const milestoneDate = (m: TimelineEvent): Date =>
+  plainDateToDate(m.date_range.lower);
+
 export function MilestoneLines(props: MilestoneLinesProps) {
   const sorted = () =>
     [...props.milestones].sort(
-      (a, b) => a.date.getTime() - b.date.getTime()
+      (a, b) => milestoneDate(a).getTime() - milestoneDate(b).getTime()
     );
 
   return (
     <For each={sorted()}>
       {(milestone, idx) => {
-        const mx = () => props.x(milestone.date);
+        const mx = () => props.x(milestoneDate(milestone));
         const staggerY = () => LABEL_STAGGER_OFFSETS[idx() % LABEL_STAGGER_OFFSETS.length];
         const labelY = () => props.y1 + 4 + staggerY();
         const stroke = () => props.stroke ?? "var(--color-ink-soft)";

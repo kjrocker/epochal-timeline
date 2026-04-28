@@ -1,62 +1,50 @@
-import { Continent, loadPeriods } from "./periods";
-import { loadMilestones, Milestone } from "./milestones";
-import { createRows } from "../lib/create-rows";
-import { filterShortEvents } from "../lib/filter-short-events";
-import { map } from "ramda";
-import {
-  groupEventsByContinent,
-  groupEventsByFirstContinent,
-} from "../lib/group-events";
-import { loadLiterature } from "./literature";
+import { Temporal } from "@js-temporal/polyfill";
+import { loadTimelines, type Timeline } from "./timelines";
+import { getMaxDate, getMinDate } from "./util";
+import { uniqBy } from "ramda";
+import { assignRows } from "./assign-rows";
 
-const getMinDate = <T extends { start: Date }>(items: T[]): Date => {
-  return new Date(Math.min(...items.map((item) => item.start.getTime())));
-};
+export { loadTimelines } from "./timelines";
+export type { DateRange, Timeline, TimelineEvent } from "./timelines";
 
-const getMaxDate = <T extends { end: Date }>(items: T[]): Date => {
-  return new Date(Math.max(...items.map((item) => item.end.getTime())));
-};
-
-/**
- * Partition milestones into global (chart-wide) and by-continent (section-scoped)
- */
-function partitionMilestones(milestones: Milestone[]) {
-  const global: Milestone[] = [];
-  const byContinent: Record<string, Milestone[]> = {};
-
-  for (const m of milestones) {
-    if (m.continents[0] === Continent.GLOBAL) {
-      global.push(m);
-    } else {
-      const continent = m.continents[0];
-      if (!byContinent[continent]) {
-        byContinent[continent] = [];
-      }
-      byContinent[continent].push(m);
-    }
-  }
-
-  return { global, byContinent };
+export interface TimelineWithRows extends Timeline {
+  row_count: number;
+  periods: Array<Timeline["events"][number] & { row: number }>;
+  milestones: Timeline["events"];
 }
 
-/**
- * Load global historical periods data
- */
-export const getGlobalData = async () => {
-  const periods = loadPeriods();
-  const milestones = loadMilestones();
-  const literaturePeriods = loadLiterature();
-  const min = getMinDate([...periods, ...literaturePeriods]);
-  const MIN_MAX_DATE = new Date(2000, 0, 1);
-  const dataMax = getMaxDate([...periods, ...literaturePeriods]);
-  const max = dataMax > MIN_MAX_DATE ? dataMax : MIN_MAX_DATE;
+export function getGlobalData(): {
+  timelines: TimelineWithRows[];
+  events: Timeline["events"];
+  min: Temporal.PlainDate;
+  max: Temporal.PlainDate;
+} {
+  const timelines = loadTimelines();
+  const timelines_with_rows = timelines.map((t) => {
+    const periods = t.events.filter((event) => event.type !== "milestone");
+    const milestones = t.events.filter((event) => event.type === "milestone");
+    const [periods_with_rows, row_count] = assignRows(periods);
+    return {
+      ...t,
+      row_count,
+      periods: periods_with_rows,
+      milestones,
+    };
+  });
+  const bounds = timelines.map((t) => ({
+    start: t.earliest_start,
+    end: t.latest_end,
+  }));
   return {
-    min,
-    max,
-    periods: map(createRows, {
-      Literature: literaturePeriods,
-      ...groupEventsByFirstContinent(periods),
-    }),
-    milestones: partitionMilestones(milestones),
+    timelines: timelines_with_rows,
+    events: uniqBy(
+      (v) => v.id,
+      timelines_with_rows.reduce(
+        (acc, t) => [...acc, ...t.events],
+        [] as Timeline["events"],
+      ),
+    ),
+    min: getMinDate(bounds),
+    max: getMaxDate(bounds, Temporal.PlainDate.from("2000-12-31")),
   };
-};
+}

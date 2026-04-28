@@ -1,5 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/solid-router";
-import { createResource, createSignal, createMemo, Show, onCleanup } from "solid-js";
+import {
+  createResource,
+  createSignal,
+  createMemo,
+  Show,
+  onCleanup,
+} from "solid-js";
 import { TimelineSVG } from "../components/timeline-svg";
 import {
   TimelineContent,
@@ -8,15 +14,18 @@ import {
 } from "../components/timeline-content";
 import { getGlobalData } from "../data";
 import { BarSection } from "../components/timeline-bar-section";
-import { Period } from "../data/periods";
+import { TimelineEvent } from "../data";
 import { PeriodDrawer } from "../components/period-drawer";
 import { ViewportSlider } from "../components/viewport-slider";
 import { SectionLabelOverlay } from "../components/section-label-overlay";
+import { plainDateToDate } from "../lib/plain-date-to-date";
 
 export const Route = createFileRoute("/")({
   component: Home,
   validateSearch: (search: Record<string, unknown>) => ({
-    period: (typeof search.period === "string" ? search.period : undefined) as string | undefined,
+    period: (typeof search.period === "string" ? search.period : undefined) as
+      | string
+      | undefined,
   }),
 });
 
@@ -34,7 +43,9 @@ function Home() {
   const [data] = createResource(() => getGlobalData());
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const [highlightedPeriodId, setHighlightedPeriodId] = createSignal<string | null>(null);
+  const [highlightedPeriodId, setHighlightedPeriodId] = createSignal<
+    string | null
+  >(null);
   const [viewX, setViewX] = createSignal(0);
   const [viewWidth, setViewWidth] = createSignal(TOTAL_WIDTH);
   const [containerWidth, setContainerWidth] = createSignal(TOTAL_WIDTH);
@@ -76,7 +87,7 @@ function Home() {
   const allPeriods = createMemo(() => {
     const d = data();
     if (!d) return [];
-    return Object.values(d.periods).flat(2);
+    return d.events;
   });
 
   const selectedPeriod = createMemo(() => {
@@ -85,7 +96,7 @@ function Home() {
     return allPeriods().find((p) => p.id === id) ?? null;
   });
 
-  const handleItemClick = (period: Period) => {
+  const handleItemClick = (period: TimelineEvent) => {
     navigate({ to: "/", search: { period: period.id } });
   };
 
@@ -104,7 +115,10 @@ function Home() {
       }}
     >
       <div class="flex flex-col p-2">
-        <header class="mb-4 pb-3" style={{ "border-bottom": "1px solid var(--color-rule)" }}>
+        <header
+          class="mb-4 pb-3"
+          style={{ "border-bottom": "1px solid var(--color-rule)" }}
+        >
           <h1
             style={{
               "font-family": "var(--font-display)",
@@ -128,55 +142,61 @@ function Home() {
           </p>
         </header>
         <Show when={data()}>
-            {(data) => {
-              const sections = Object.entries(data().periods).map(
-                ([continent, rows]): BarSection => ({
-                  type: "bar",
-                  label: continent,
-                  data: rows,
-                  milestones: data().milestones.byContinent[continent] ?? [],
-                })
-              );
-              const height = calculateTimelineHeight(sections);
+          {(data) => {
+            const sections = data().timelines.map(
+              (t): BarSection => ({
+                type: "bar",
+                label: t.name,
+                data: t.periods,
+                milestones: t.milestones,
+              }),
+            );
+            const height = calculateTimelineHeight(sections);
 
-              return (
-                <div class="w-full">
-                  <div class="relative">
-                    <SectionLabelOverlay sections={sections} />
-                    <div ref={attachResizeObserver} onWheel={handleWheel}>
-                      <TimelineSVG
+            return (
+              <div class="w-full">
+                <div class="relative">
+                  <SectionLabelOverlay sections={sections} />
+                  <div ref={attachResizeObserver} onWheel={handleWheel}>
+                    <TimelineSVG
+                      height={height}
+                      viewX={viewX()}
+                      viewWidth={viewWidth()}
+                      title="Global Historical Periods Timeline"
+                      description="Interactive timeline showing historical periods across Europe, Asia, Africa, North America, and South America. Use Tab to navigate between periods."
+                    >
+                      <TimelineContent
+                        max={plainDateToDate(data().max)}
+                        min={plainDateToDate(data().min)}
+                        sections={sections}
+                        width={TOTAL_WIDTH}
                         height={height}
-                        viewX={viewX()}
-                        viewWidth={viewWidth()}
-                        title="Global Historical Periods Timeline"
-                        description="Interactive timeline showing historical periods across Europe, Asia, Africa, North America, and South America. Use Tab to navigate between periods."
-                      >
-                        <TimelineContent
-                          max={data().max}
-                          min={data().min}
-                          sections={sections}
-                          width={TOTAL_WIDTH}
-                          height={height}
-                          textScaleX={viewWidth() / containerWidth()}
-                          onItemClick={handleItemClick}
-                          highlightedPeriodId={highlightedPeriodId()}
-                          globalMilestones={data().milestones.global}
-                        />
-                      </TimelineSVG>
-                    </div>
+                        textScaleX={viewWidth() / containerWidth()}
+                        onItemClick={handleItemClick}
+                        highlightedPeriodId={highlightedPeriodId()}
+                        globalMilestones={[]}
+                      />
+                    </TimelineSVG>
                   </div>
-                  <ViewportSlider
-                    viewX={viewX()}
-                    viewWidth={viewWidth()}
-                    totalWidth={TOTAL_WIDTH}
-                    onViewChange={handleViewChange}
-                  />
                 </div>
-              );
-            }}
+                <ViewportSlider
+                  viewX={viewX()}
+                  viewWidth={viewWidth()}
+                  totalWidth={TOTAL_WIDTH}
+                  onViewChange={handleViewChange}
+                />
+              </div>
+            );
+          }}
         </Show>
       </div>
-      <PeriodDrawer period={selectedPeriod()} onClose={handleDrawerClose} allPeriods={allPeriods()} onHighlightPeriod={setHighlightedPeriodId} onItemClick={handleItemClick} />
+      <PeriodDrawer
+        period={selectedPeriod()}
+        onClose={handleDrawerClose}
+        allPeriods={allPeriods()}
+        onHighlightPeriod={setHighlightedPeriodId}
+        onItemClick={handleItemClick}
+      />
     </div>
   );
 }

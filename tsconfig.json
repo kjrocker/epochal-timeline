@@ -3,11 +3,12 @@
     // General
     "jsx": "preserve",
     "jsxImportSource": "solid-js",
-    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "lib": ["DOM", "DOM.Iterable", "ES2023", "ESNext.Array"],
 
     // Modules
     "esModuleInterop": true,
     "isolatedModules": true,
+    "resolveJsonModule": true,
 
     // Type Checking & Safety
     "skipLibCheck": true,

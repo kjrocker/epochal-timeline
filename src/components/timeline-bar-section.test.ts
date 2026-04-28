@@ -3,29 +3,36 @@ import {
   getTotalHeight,
   getItemStartY,
   BarSection,
+  BarItem,
 } from "./timeline-bar-section";
 import { BLOCK_HEIGHT } from "./constants";
-import { Period, Continent } from "../data/periods";
+import { Temporal } from "@js-temporal/polyfill";
 
-const makePeriod = (id: string): Period => ({
+const makeItem = (id: string, row: number): BarItem => ({
   id,
   name: `Item ${id}`,
-  startDate: "1789",
-  endDate: "1799",
+  type: "period",
   description: "Test description",
-  wikipedia: "https://en.wikipedia.org/wiki/Test",
-  continents: [Continent.EUROPE],
-  regions: ["France"],
-  type: ["Political"],
-  group: "Test",
-  start: new Date(),
-  end: new Date(),
+  date_expression: "1789",
+  date_range: {
+    lower: Temporal.PlainDate.from("1789-01-01"),
+    upper: Temporal.PlainDate.from("1799-01-01"),
+    lower_inclusive: true,
+    upper_inclusive: false,
+  },
+  referenced_event_ids: [],
+  referenced_urls: [],
+  wikipedia_title: null,
+  wikipedia_url: null,
+  inserted_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+  row,
 });
 
 const makeSection = (rowCount: number): BarSection => ({
   type: "bar",
   label: "Test",
-  data: Array.from({ length: rowCount }, (_, i) => [makePeriod(String(i))]),
+  data: Array.from({ length: rowCount }, (_, i) => makeItem(String(i), i)),
 });
 
 describe("height function consistency", () => {

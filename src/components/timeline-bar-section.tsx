@@ -8,16 +8,18 @@ import {
   SECTION_HEADER_PADDING,
   typeColor,
 } from "./constants";
-import { Period } from "../data/periods";
-import { Milestone } from "../data/milestones";
 import { MilestoneLines } from "./milestone-lines";
 import styles from "./timeline-bar-section.module.css";
+import { TimelineEvent } from "../data";
+import { plainDateToDate } from "../lib/plain-date-to-date";
+
+export type BarItem = TimelineEvent & { row: number };
 
 export interface BarSection {
   type: "bar";
   label: string;
-  data: Period[][];
-  milestones?: Milestone[];
+  data: BarItem[];
+  milestones?: TimelineEvent[];
 }
 
 export const getTotalHeight = (section: BarSection) =>
@@ -29,7 +31,6 @@ export const getItemStartY = (index: number, startHeight: number) => {
   );
 };
 
-/** Format a date for screen reader announcement */
 function formatDateForA11y(date: Date): string {
   const year = date.getFullYear();
   if (year < 0) {
@@ -42,12 +43,12 @@ export const BarSectionRenderer = (props: {
   x: ScaleTime<number, number, never>;
   index: number;
   label: string;
-  data: Period[][];
+  data: BarItem[];
   startHeight: number;
   sectionHeight: number;
-  onItemClick?: (period: Period) => void;
+  onItemClick?: (period: BarItem) => void;
   highlightedPeriodId?: string | null;
-  milestones?: Milestone[];
+  milestones?: TimelineEvent[];
   textScaleX?: number;
 }) => {
   return (
@@ -91,114 +92,112 @@ export const BarSectionRenderer = (props: {
       </Show>
 
       <For each={props.data}>
-        {(row, idx) => (
-          <For each={row}>
-            {(item) => {
-              const barX = () => props.x(item.start);
-              const barY = () => getItemStartY(idx(), props.startHeight);
-              const barWidth = () => props.x(item.end) - props.x(item.start);
-              const clipId = () => `clip-${item.id}`;
-              const colors = () => typeColor(item.type);
-              const a11yLabel = () =>
-                `${item.name}, from ${formatDateForA11y(item.start)} to ${formatDateForA11y(item.end)}`;
+        {(item) => {
+          const startDate = () => plainDateToDate(item.date_range.lower);
+          const endDate = () => plainDateToDate(item.date_range.upper);
+          const barX = () => props.x(startDate());
+          const barY = () => getItemStartY(item.row, props.startHeight);
+          const barWidth = () => props.x(endDate()) - props.x(startDate());
+          const clipId = () => `clip-${item.id}`;
+          const colors = () => typeColor([""]);
+          const a11yLabel = () =>
+            `${item.name}, from ${formatDateForA11y(startDate())} to ${formatDateForA11y(endDate())}`;
 
-              const isHighlighted = () => props.highlightedPeriodId === item.id;
+          const isHighlighted = () => props.highlightedPeriodId === item.id;
 
-              const handleClick = () => {
-                props.onItemClick?.(item);
-              };
-              const handleKeyDown = (e: KeyboardEvent) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  props.onItemClick?.(item);
-                }
-              };
+          const handleClick = () => {
+            props.onItemClick?.(item);
+          };
+          const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              props.onItemClick?.(item);
+            }
+          };
 
-              return (
-                <g
-                  role="listitem"
-                  tabindex="0"
-                  aria-label={a11yLabel()}
-                  class={`focus:outline-none cursor-pointer ${styles.bar}`}
-                  onClick={handleClick}
-                  onKeyDown={handleKeyDown}
-                >
-                  <defs>
-                    <clipPath id={clipId()}>
-                      <rect
-                        x={barX()}
-                        y={barY()}
-                        width={barWidth()}
-                        height={BLOCK_HEIGHT}
-                      />
-                    </clipPath>
-                  </defs>
-                  {/* Main fill */}
+          return (
+            <g
+              role="listitem"
+              tabindex="0"
+              aria-label={a11yLabel()}
+              class={`focus:outline-none cursor-pointer ${styles.bar}`}
+              onClick={handleClick}
+              onKeyDown={handleKeyDown}
+            >
+              <defs>
+                <clipPath id={clipId()}>
                   <rect
                     x={barX()}
                     y={barY()}
-                    height={BLOCK_HEIGHT}
                     width={barWidth()}
-                    fill={colors().tint}
-                    stroke={isHighlighted() ? ACCENT_COLOR : colors().ink}
-                    stroke-width={isHighlighted() ? 2 : 1}
-                    stroke-opacity={isHighlighted() ? 1 : 0.35}
-                    rx={2}
-                    ry={2}
-                    class={styles.timelineBar}
-                  >
-                    <title>{item.name}</title>
-                  </rect>
-                  {/* Inner shadow — one-sided, top edge, gives a pressed-into-paper feel */}
-                  <rect
-                    x={barX() + 1}
-                    y={barY() + 1}
-                    height={2}
-                    width={Math.max(0, barWidth() - 2)}
-                    fill={colors().ink}
-                    opacity={0.08}
-                    pointer-events="none"
-                    aria-hidden="true"
+                    height={BLOCK_HEIGHT}
                   />
-                  <Show when={isHighlighted()}>
-                    <rect
-                      x={barX()}
-                      y={barY()}
-                      height={BLOCK_HEIGHT}
-                      width={barWidth()}
-                      rx={2}
-                      ry={2}
-                      fill="none"
-                      stroke={ACCENT_COLOR}
-                      stroke-width={3}
-                      pointer-events="none"
-                      class={styles.beaconRing}
-                    />
-                  </Show>
-                  <g clip-path={`url(#${clipId()})`}>
-                    <text
-                      x={barX() + LABEL_PADDING}
-                      y={barY() + BLOCK_HEIGHT / 2}
-                      dominant-baseline="middle"
-                      font-family="var(--font-sans)"
-                      font-size="13"
-                      font-weight="500"
-                      fill={colors().ink}
-                      transform={`translate(${barX() + LABEL_PADDING}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(barX() + LABEL_PADDING)}, 0)`}
-                      style={{
-                        "pointer-events": "none",
-                        "letter-spacing": "0.005em",
-                      }}
-                      aria-hidden="true"
-                    >
-                      {item.name}
-                    </text>
-                  </g>
-                </g>
-              );
-            }}
-          </For>
-        )}
+                </clipPath>
+              </defs>
+              {/* Main fill */}
+              <rect
+                x={barX()}
+                y={barY()}
+                height={BLOCK_HEIGHT}
+                width={barWidth()}
+                fill={colors().tint}
+                stroke={isHighlighted() ? ACCENT_COLOR : colors().ink}
+                stroke-width={isHighlighted() ? 2 : 1}
+                stroke-opacity={isHighlighted() ? 1 : 0.35}
+                rx={2}
+                ry={2}
+                class={styles.timelineBar}
+              >
+                <title>{item.name}</title>
+              </rect>
+              {/* Inner shadow — one-sided, top edge, gives a pressed-into-paper feel */}
+              <rect
+                x={barX() + 1}
+                y={barY() + 1}
+                height={2}
+                width={Math.max(0, barWidth() - 2)}
+                fill={colors().ink}
+                opacity={0.08}
+                pointer-events="none"
+                aria-hidden="true"
+              />
+              <Show when={isHighlighted()}>
+                <rect
+                  x={barX()}
+                  y={barY()}
+                  height={BLOCK_HEIGHT}
+                  width={barWidth()}
+                  rx={2}
+                  ry={2}
+                  fill="none"
+                  stroke={ACCENT_COLOR}
+                  stroke-width={3}
+                  pointer-events="none"
+                  class={styles.beaconRing}
+                />
+              </Show>
+              <g clip-path={`url(#${clipId()})`}>
+                <text
+                  x={barX() + LABEL_PADDING}
+                  y={barY() + BLOCK_HEIGHT / 2}
+                  dominant-baseline="middle"
+                  font-family="var(--font-sans)"
+                  font-size="13"
+                  font-weight="500"
+                  fill={colors().ink}
+                  transform={`translate(${barX() + LABEL_PADDING}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(barX() + LABEL_PADDING)}, 0)`}
+                  style={{
+                    "pointer-events": "none",
+                    "letter-spacing": "0.005em",
+                  }}
+                  aria-hidden="true"
+                >
+                  {item.name}
+                </text>
+              </g>
+            </g>
+          );
+        }}
       </For>
     </g>
   );

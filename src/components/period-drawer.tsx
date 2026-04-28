@@ -1,7 +1,11 @@
 import { Show, onMount, onCleanup, createEffect, createSignal } from "solid-js";
 import { marked } from "marked";
-import { Period } from "../data/periods";
+import { TimelineEvent } from "../data";
+import { plainDateToDate } from "../lib/plain-date-to-date";
 import { TYPE_COLORS } from "./constants";
+
+const getStart = (p: TimelineEvent): Date => plainDateToDate(p.date_range.lower);
+const getEnd = (p: TimelineEvent): Date => plainDateToDate(p.date_range.upper);
 
 marked.use({ gfm: true, breaks: false, async: false });
 
@@ -66,11 +70,11 @@ function NavTag(props: {
 }
 
 interface PeriodDrawerProps {
-  period: Period | null;
+  period: TimelineEvent | null;
   onClose: () => void;
-  allPeriods: Period[];
+  allPeriods: TimelineEvent[];
   onHighlightPeriod?: (id: string | null) => void;
-  onItemClick?: (period: Period) => void;
+  onItemClick?: (period: TimelineEvent) => void;
 }
 
 const MS_PER_YEAR = 1000 * 60 * 60 * 24 * 365.25;
@@ -115,23 +119,25 @@ function formatDuration(start: Date, end: Date): string {
   return `${months} months`;
 }
 
-function getThresholdMs(period: Period): number {
-  const durationMs = period.end.getTime() - period.start.getTime();
+function getThresholdMs(period: TimelineEvent): number {
+  const durationMs = getEnd(period).getTime() - getStart(period).getTime();
   return Math.min(
     Math.max(durationMs * THRESHOLDS.nearbyThresholdFraction, THRESHOLDS.nearbyMinYears * MS_PER_YEAR),
     THRESHOLDS.nearbyMaxYears * MS_PER_YEAR
   );
 }
 
-function getOverlappingPeriods(period: Period, all: Period[]): Period[] {
+function getOverlappingPeriods(period: TimelineEvent, all: TimelineEvent[]): TimelineEvent[] {
+  const pStart = getStart(period).getTime();
+  const pEnd = getEnd(period).getTime();
   return all.filter((other) => {
     if (other.id === period.id) return false;
-    const overlapStart = Math.max(period.start.getTime(), other.start.getTime());
-    const overlapEnd = Math.min(period.end.getTime(), other.end.getTime());
-    const overlapMs = overlapEnd - overlapStart;
+    const oStart = getStart(other).getTime();
+    const oEnd = getEnd(other).getTime();
+    const overlapMs = Math.min(pEnd, oEnd) - Math.max(pStart, oStart);
     if (overlapMs <= 0) return false;
-    const periodDuration = period.end.getTime() - period.start.getTime();
-    const otherDuration = other.end.getTime() - other.start.getTime();
+    const periodDuration = pEnd - pStart;
+    const otherDuration = oEnd - oStart;
     return (
       overlapMs / periodDuration >= THRESHOLDS.minOverlapFraction ||
       overlapMs / otherDuration >= THRESHOLDS.minOverlapFraction
@@ -139,35 +145,35 @@ function getOverlappingPeriods(period: Period, all: Period[]): Period[] {
   });
 }
 
-function getNearbyBefore(period: Period, all: Period[]): Period[] {
+function getNearbyBefore(period: TimelineEvent, all: TimelineEvent[]): TimelineEvent[] {
   const thresholdMs = getThresholdMs(period);
-  const flexMs = (period.end.getTime() - period.start.getTime()) * THRESHOLDS.nearbyFlexFraction;
+  const pStart = getStart(period).getTime();
+  const pEnd = getEnd(period).getTime();
+  const flexMs = (pEnd - pStart) * THRESHOLDS.nearbyFlexFraction;
   const overlapping = new Set(getOverlappingPeriods(period, all).map((p) => p.id));
   return all
-    .filter(
-      (other) =>
-        other.id !== period.id &&
-        !overlapping.has(other.id) &&
-        other.end.getTime() <= period.start.getTime() + flexMs &&
-        period.start.getTime() - other.end.getTime() <= thresholdMs
-    )
-    .sort((a, b) => b.end.getTime() - a.end.getTime())
+    .filter((other) => {
+      if (other.id === period.id || overlapping.has(other.id)) return false;
+      const oEnd = getEnd(other).getTime();
+      return oEnd <= pStart + flexMs && pStart - oEnd <= thresholdMs;
+    })
+    .sort((a, b) => getEnd(b).getTime() - getEnd(a).getTime())
     .slice(0, 5);
 }
 
-function getNearbyAfter(period: Period, all: Period[]): Period[] {
+function getNearbyAfter(period: TimelineEvent, all: TimelineEvent[]): TimelineEvent[] {
   const thresholdMs = getThresholdMs(period);
-  const flexMs = (period.end.getTime() - period.start.getTime()) * THRESHOLDS.nearbyFlexFraction;
+  const pStart = getStart(period).getTime();
+  const pEnd = getEnd(period).getTime();
+  const flexMs = (pEnd - pStart) * THRESHOLDS.nearbyFlexFraction;
   const overlapping = new Set(getOverlappingPeriods(period, all).map((p) => p.id));
   return all
-    .filter(
-      (other) =>
-        other.id !== period.id &&
-        !overlapping.has(other.id) &&
-        other.start.getTime() >= period.end.getTime() - flexMs &&
-        other.start.getTime() - period.end.getTime() <= thresholdMs
-    )
-    .sort((a, b) => a.start.getTime() - b.start.getTime())
+    .filter((other) => {
+      if (other.id === period.id || overlapping.has(other.id)) return false;
+      const oStart = getStart(other).getTime();
+      return oStart >= pEnd - flexMs && oStart - pEnd <= thresholdMs;
+    })
+    .sort((a, b) => getStart(a).getTime() - getStart(b).getTime())
     .slice(0, 5);
 }
 
@@ -175,7 +181,7 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
   let closeButtonRef: HTMLButtonElement | undefined;
   let previouslyFocusedElement: Element | null = null;
 
-  const [lastPeriod, setLastPeriod] = createSignal<Period | null>(props.period);
+  const [lastPeriod, setLastPeriod] = createSignal<TimelineEvent | null>(props.period);
 
   const isOpen = () => props.period !== null;
 
@@ -288,10 +294,10 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
               <section>
                 <h3 class={headingClass} style={headingStyle}>Period</h3>
                 <p class="text-sm" style={{ color: "var(--color-ink)" }}>
-                  {formatDate(period().start)} — {formatDate(period().end)}
+                  {formatDate(getStart(period()))} — {formatDate(getEnd(period()))}
                 </p>
                 <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
-                  ({period().startDate} — {period().endDate})
+                  ({period().date_expression})
                 </p>
               </section>
 
@@ -299,23 +305,23 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
               <section>
                 <h3 class={headingClass} style={headingStyle}>Duration</h3>
                 <p class="text-sm" style={{ color: "var(--color-ink)" }}>
-                  {formatDuration(period().start, period().end)}
+                  {formatDuration(getStart(period()), getEnd(period()))}
                 </p>
                 <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
-                  ~{(getDurationYears(period().start, period().end) / 60).toFixed(1)} lifetimes (60 years each)
+                  ~{(getDurationYears(getStart(period()), getEnd(period())) / 60).toFixed(1)} lifetimes (60 years each)
                 </p>
                 <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
-                  ~{Math.round(getDurationYears(period().start, period().end) / 25)}–{Math.round(getDurationYears(period().start, period().end) / 16)} generations (16–25 years each)
+                  ~{Math.round(getDurationYears(getStart(period()), getEnd(period())) / 25)}–{Math.round(getDurationYears(getStart(period()), getEnd(period())) / 16)} generations (16–25 years each)
                 </p>
               </section>
 
-              {/* Type tags — colored to match the bar palette */}
+              {/* Type tag — colored to match the bar palette */}
               <Show when={period().type.length > 0}>
                 <section>
                   <h3 class={headingClass} style={headingStyle}>Type</h3>
                   <div class="flex flex-wrap gap-1.5">
-                    {period().type.map((t) => {
-                      const s = getTypeStyle(t);
+                    {(() => {
+                      const s = getTypeStyle(period().type);
                       return (
                         <span
                           class="text-xs px-2 py-0.5"
@@ -326,52 +332,10 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
                             "letter-spacing": "0.02em",
                           }}
                         >
-                          {t}
+                          {period().type}
                         </span>
                       );
-                    })}
-                  </div>
-                </section>
-              </Show>
-
-              {/* Continents — neutral grouping chips */}
-              <section>
-                <h3 class={headingClass} style={headingStyle}>Continents</h3>
-                <div class="flex flex-wrap gap-1.5">
-                  {period().continents.map((c) => (
-                    <span
-                      class="text-xs px-2 py-0.5"
-                      style={{
-                        background: "var(--color-bone-deep)",
-                        color: "var(--color-ink)",
-                        border: "1px solid var(--color-rule)",
-                        "border-radius": "2px",
-                      }}
-                    >
-                      {c}
-                    </span>
-                  ))}
-                </div>
-              </section>
-
-              {/* Regions — dotted border variant */}
-              <Show when={period().regions.length > 0}>
-                <section>
-                  <h3 class={headingClass} style={headingStyle}>Regions</h3>
-                  <div class="flex flex-wrap gap-1.5">
-                    {period().regions.map((r) => (
-                      <span
-                        class="text-xs px-2 py-0.5"
-                        style={{
-                          background: "transparent",
-                          color: "var(--color-ink)",
-                          border: "1px dashed var(--color-rule)",
-                          "border-radius": "2px",
-                        }}
-                      >
-                        {r}
-                      </span>
-                    ))}
+                    })()}
                   </div>
                 </section>
               </Show>
@@ -441,13 +405,13 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
               </Show>
 
               {/* Wikipedia link */}
-              <Show when={period().wikipedia}>
+              <Show when={period().wikipedia_url}>
               <section
                 class="pt-2"
                 style={{ "border-top": "1px solid var(--color-rule)" }}
               >
                 <a
-                  href={period().wikipedia}
+                  href={period().wikipedia_url ?? undefined}
                   target="_blank"
                   rel="noopener noreferrer"
                   class="inline-flex items-center gap-1.5 text-sm transition-colors"
