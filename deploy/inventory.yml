@@ -1,0 +1,13 @@
+all:
+  hosts:
+    kyounen-prod:
+      # Targets the `Host kyounen-prod` entry in ~/.ssh/config, which supplies
+      # the IP, Port 2222, deploy user, and IdentityFile. Nothing duplicated here.
+      ansible_host: kyounen-prod
+  vars:
+    # MUST match `frontend_root` in the backend repo's deploy/inventory.yml.
+    frontend_root: /var/www/kyounen-frontend
+    # Local SolidJS build output. Anchored to this playbook's directory so the
+    # path resolves the same regardless of where ansible-playbook is invoked.
+    # `pnpm build` writes to <repo-root>/dist, and this config lives in deploy/.
+    frontend_dist: "{{ playbook_dir }}/../dist"

@@ -1,0 +1,52 @@
+---
+# Deploy the epochal-timeline SPA to kyounen-prod.
+#
+#   pnpm build && ansible-playbook deploy.yml
+#
+# Builds nothing itself by default — it ships the existing local dist/ to the
+# web root and prunes stale files (rsync -az --delete semantics). Independent of
+# the Phoenix backend release: this never touches kyounen.service or Caddy.
+- name: Deploy epochal-timeline SPA
+  hosts: all
+  become: false
+  gather_facts: false
+
+  tasks:
+    # Optional: build as part of the deploy with `--tags build`. Skipped on a
+    # normal run (the `never` tag) since the build is usually run by hand first.
+    - name: Build the SPA locally
+      delegate_to: localhost
+      ansible.builtin.command:
+        cmd: pnpm build
+        chdir: "{{ playbook_dir }}/.."
+      tags: [build, never]
+      changed_when: true
+
+    # Guard rail: confirm a real build exists *before* the sync, so a missing or
+    # empty dist/ can never --delete-wipe the live site.
+    - name: Stat local build output
+      delegate_to: localhost
+      ansible.builtin.stat:
+        path: "{{ frontend_dist }}/index.html"
+      register: dist_index
+
+    - name: Assert the build looks complete
+      delegate_to: localhost
+      ansible.builtin.assert:
+        that:
+          - dist_index.stat.exists
+          - dist_index.stat.isreg
+        fail_msg: >-
+          No build found at {{ frontend_dist }}/index.html — run `pnpm build`
+          first. Refusing to sync so an empty/missing build can't --delete the
+          live site at {{ frontend_root }}.
+        success_msg: "Build present at {{ frontend_dist }} — proceeding."
+
+    - name: Sync dist/ to the web root
+      ansible.posix.synchronize:
+        src: "{{ frontend_dist }}/"   # trailing slash: copy contents, not the dir
+        dest: "{{ frontend_root }}/"
+        delete: true                  # prune files from previous builds
+        recursive: true
+        # archive + compress are on by default (rsync -az). No reload step:
+        # Caddy serves the new bundle from disk immediately.

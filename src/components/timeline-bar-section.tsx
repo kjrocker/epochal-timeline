@@ -18,12 +18,14 @@ export type BarItem = TimelineEvent & { row: number };
 export interface BarSection {
   type: "bar";
   label: string;
+  row_count: number;
   data: BarItem[];
   milestones?: TimelineEvent[];
 }
 
 export const getTotalHeight = (section: BarSection) =>
-  section.data.length * (BLOCK_HEIGHT + BAR_GAP) + SECTION_HEADER_PADDING;
+  (Math.max(...section.data.map((v) => v.row)) + 1) * (BLOCK_HEIGHT + BAR_GAP) +
+  SECTION_HEADER_PADDING;
 
 export const getItemStartY = (index: number, startHeight: number) => {
   return (

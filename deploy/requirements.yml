@@ -1,0 +1,6 @@
+---
+# Install with: ansible-galaxy collection install -r requirements.yml
+# Installs into ./collections (see collections_path in ansible.cfg).
+collections:
+  - name: ansible.posix
+    version: ">=1.5.0"
