@@ -18,7 +18,6 @@ export type BarItem = TimelineEvent & { row: number };
 export interface BarSection {
   type: "bar";
   label: string;
-  row_count: number;
   data: BarItem[];
   milestones?: TimelineEvent[];
 }
