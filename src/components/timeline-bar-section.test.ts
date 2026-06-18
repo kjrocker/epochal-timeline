@@ -22,10 +22,6 @@ const makeItem = (id: string, row: number): BarItem => ({
   },
   referenced_event_ids: [],
   referenced_urls: [],
-  wikipedia_title: null,
-  wikipedia_url: null,
-  inserted_at: "2026-01-01T00:00:00Z",
-  updated_at: "2026-01-01T00:00:00Z",
   row,
 });
 

@@ -30,6 +30,7 @@ export const TYPE_COLORS: Record<string, TypeColor> = {
   social: { tint: "#A8B89A", ink: "#3F4E34" },
   economic: { tint: "#C49576", ink: "#6B3A22" },
   technological: { tint: "#8FA0AE", ink: "#2F4152" },
+  person: { tint: "#B3A8B0", ink: "#473F45" },
 };
 
 const FALLBACK_TYPE_COLOR: TypeColor = { tint: "#BDB4A1", ink: "#4A4236" };
