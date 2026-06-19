@@ -1,11 +1,59 @@
-import { Show, onMount, onCleanup, createEffect, createSignal } from "solid-js";
+import {
+  Show,
+  For,
+  onMount,
+  onCleanup,
+  createEffect,
+  createSignal,
+} from "solid-js";
 import { marked } from "marked";
-import { TimelineEvent } from "../data";
+import {
+  eventName,
+  isDated,
+  type DatedEvent,
+  type EventNode,
+  type EventEdge,
+} from "../data";
+import { Temporal } from "@js-temporal/polyfill";
 import { plainDateToDate } from "../lib/plain-date-to-date";
 import { TYPE_COLORS } from "./constants";
 
-const getStart = (p: TimelineEvent): Date => plainDateToDate(p.date_range.lower);
-const getEnd = (p: TimelineEvent): Date => plainDateToDate(p.date_range.upper);
+const getStart = (p: DatedEvent): Date => plainDateToDate(p.date_range.lower);
+const getEnd = (p: DatedEvent): Date => plainDateToDate(p.date_range.upper);
+
+/** A resolved edge: the related node plus the edge carrying its date override. */
+interface ResolvedEdge {
+  edge: EventEdge;
+  node: EventNode;
+}
+
+/** Resolve edge ids against the canonical map, dropping any that are missing. */
+function resolveEdges(
+  edges: EventEdge[],
+  eventsById: Map<string, EventNode>,
+): ResolvedEdge[] {
+  return edges
+    .map((edge) => {
+      const node = eventsById.get(edge.id);
+      return node ? { edge, node } : null;
+    })
+    .filter((r): r is ResolvedEdge => r !== null);
+}
+
+/** The lower bound to sort a resolved edge by: edge override, else the node's own. */
+function edgeLower(r: ResolvedEdge): Temporal.PlainDate | null {
+  return r.edge.date_range?.lower ?? r.node.date_range?.lower ?? null;
+}
+
+/** Caption for an edge: its date_expression, else its formatted date range. */
+function edgeCaption(edge: EventEdge): string {
+  if (edge.date_expression) return edge.date_expression;
+  const dr = edge.date_range;
+  if (dr?.lower && dr?.upper) {
+    return `${formatDate(plainDateToDate(dr.lower))} — ${formatDate(plainDateToDate(dr.upper))}`;
+  }
+  return "";
+}
 
 marked.use({ gfm: true, breaks: false, async: false });
 
@@ -70,11 +118,12 @@ function NavTag(props: {
 }
 
 interface PeriodDrawerProps {
-  period: TimelineEvent | null;
+  period: EventNode | null;
   onClose: () => void;
-  allPeriods: TimelineEvent[];
+  allPeriods: DatedEvent[];
+  eventsById: Map<string, EventNode>;
   onHighlightPeriod?: (id: string | null) => void;
-  onItemClick?: (period: TimelineEvent) => void;
+  onItemClick?: (period: EventNode) => void;
 }
 
 const MS_PER_YEAR = 1000 * 60 * 60 * 24 * 365.25;
@@ -119,7 +168,7 @@ function formatDuration(start: Date, end: Date): string {
   return `${months} months`;
 }
 
-function getThresholdMs(period: TimelineEvent): number {
+function getThresholdMs(period: DatedEvent): number {
   const durationMs = getEnd(period).getTime() - getStart(period).getTime();
   return Math.min(
     Math.max(durationMs * THRESHOLDS.nearbyThresholdFraction, THRESHOLDS.nearbyMinYears * MS_PER_YEAR),
@@ -127,7 +176,7 @@ function getThresholdMs(period: TimelineEvent): number {
   );
 }
 
-function getOverlappingPeriods(period: TimelineEvent, all: TimelineEvent[]): TimelineEvent[] {
+function getOverlappingPeriods(period: DatedEvent, all: DatedEvent[]): DatedEvent[] {
   const pStart = getStart(period).getTime();
   const pEnd = getEnd(period).getTime();
   return all.filter((other) => {
@@ -145,7 +194,7 @@ function getOverlappingPeriods(period: TimelineEvent, all: TimelineEvent[]): Tim
   });
 }
 
-function getNearbyBefore(period: TimelineEvent, all: TimelineEvent[]): TimelineEvent[] {
+function getNearbyBefore(period: DatedEvent, all: DatedEvent[]): DatedEvent[] {
   const thresholdMs = getThresholdMs(period);
   const pStart = getStart(period).getTime();
   const pEnd = getEnd(period).getTime();
@@ -161,7 +210,7 @@ function getNearbyBefore(period: TimelineEvent, all: TimelineEvent[]): TimelineE
     .slice(0, 5);
 }
 
-function getNearbyAfter(period: TimelineEvent, all: TimelineEvent[]): TimelineEvent[] {
+function getNearbyAfter(period: DatedEvent, all: DatedEvent[]): DatedEvent[] {
   const thresholdMs = getThresholdMs(period);
   const pStart = getStart(period).getTime();
   const pEnd = getEnd(period).getTime();
@@ -181,7 +230,7 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
   let closeButtonRef: HTMLButtonElement | undefined;
   let previouslyFocusedElement: Element | null = null;
 
-  const [lastPeriod, setLastPeriod] = createSignal<TimelineEvent | null>(props.period);
+  const [lastPeriod, setLastPeriod] = createSignal<EventNode | null>(props.period);
 
   const isOpen = () => props.period !== null;
 
@@ -223,7 +272,32 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
       }}
     >
       <Show when={lastPeriod()}>
-        {(period) => (
+        {(period) => {
+          // Date-bearing view, when the shown node has a usable range. The
+          // Period/Duration/overlap sections derive from this so an undated
+          // node can't break getStart/getEnd.
+          const datedPeriod = (): DatedEvent | null => {
+            const p = period();
+            return isDated(p) ? p : null;
+          };
+          // Resolved children/parents edges against the canonical map.
+          const childRows = (): ResolvedEdge[] => {
+            const p = period();
+            if (p.layer !== 0) return [];
+            return resolveEdges(p.children, props.eventsById).sort((a, b) => {
+              const al = edgeLower(a);
+              const bl = edgeLower(b);
+              if (!al) return 1;
+              if (!bl) return -1;
+              return Temporal.PlainDate.compare(al, bl);
+            });
+          };
+          const parentRows = (): ResolvedEdge[] => {
+            const p = period();
+            if (p.layer !== 1) return [];
+            return resolveEdges(p.parents, props.eventsById);
+          };
+          return (
           <>
             {/* Sticky header */}
             <header
@@ -244,7 +318,7 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
                   color: "var(--color-ink)",
                 }}
               >
-                {period().name}
+                {eventName(period())}
               </h2>
               <button
                 ref={closeButtonRef}
@@ -290,38 +364,47 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
 
             {/* Content */}
             <div class="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-              {/* Dates */}
-              <section>
-                <h3 class={headingClass} style={headingStyle}>Period</h3>
-                <p class="text-sm" style={{ color: "var(--color-ink)" }}>
-                  {formatDate(getStart(period()))} — {formatDate(getEnd(period()))}
-                </p>
-                <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
-                  ({period().date_expression})
-                </p>
-              </section>
+              <Show when={datedPeriod()}>
+                {(dated) => (
+                  <>
+                    {/* Dates */}
+                    <section>
+                      <h3 class={headingClass} style={headingStyle}>Period</h3>
+                      <p class="text-sm" style={{ color: "var(--color-ink)" }}>
+                        {formatDate(getStart(dated()))} — {formatDate(getEnd(dated()))}
+                      </p>
+                      <Show when={dated().date_expression}>
+                        <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
+                          ({dated().date_expression})
+                        </p>
+                      </Show>
+                    </section>
 
-              {/* Duration */}
-              <section>
-                <h3 class={headingClass} style={headingStyle}>Duration</h3>
-                <p class="text-sm" style={{ color: "var(--color-ink)" }}>
-                  {formatDuration(getStart(period()), getEnd(period()))}
-                </p>
-                <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
-                  ~{(getDurationYears(getStart(period()), getEnd(period())) / 60).toFixed(1)} lifetimes (60 years each)
-                </p>
-                <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
-                  ~{Math.round(getDurationYears(getStart(period()), getEnd(period())) / 25)}–{Math.round(getDurationYears(getStart(period()), getEnd(period())) / 16)} generations (16–25 years each)
-                </p>
-              </section>
+                    {/* Duration */}
+                    <section>
+                      <h3 class={headingClass} style={headingStyle}>Duration</h3>
+                      <p class="text-sm" style={{ color: "var(--color-ink)" }}>
+                        {formatDuration(getStart(dated()), getEnd(dated()))}
+                      </p>
+                      <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
+                        ~{(getDurationYears(getStart(dated()), getEnd(dated())) / 60).toFixed(1)} lifetimes (60 years each)
+                      </p>
+                      <p class="text-xs mt-0.5" style={{ color: "var(--color-ink-soft)" }}>
+                        ~{Math.round(getDurationYears(getStart(dated()), getEnd(dated())) / 25)}–{Math.round(getDurationYears(getStart(dated()), getEnd(dated())) / 16)} generations (16–25 years each)
+                      </p>
+                    </section>
+                  </>
+                )}
+              </Show>
 
               {/* Type tag — colored to match the bar palette */}
-              <Show when={period().type.length > 0}>
+              <Show when={(period().type ?? "").length > 0}>
                 <section>
                   <h3 class={headingClass} style={headingStyle}>Type</h3>
                   <div class="flex flex-wrap gap-1.5">
                     {(() => {
-                      const s = getTypeStyle(period().type);
+                      const type = period().type ?? "";
+                      const s = getTypeStyle(type);
                       return (
                         <span
                           class="text-xs px-2 py-0.5"
@@ -332,7 +415,7 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
                             "letter-spacing": "0.02em",
                           }}
                         >
-                          {period().type}
+                          {type}
                         </span>
                       );
                     })()}
@@ -353,55 +436,144 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
                 )}
               </Show>
 
-              {/* Overlapping Periods */}
-              <Show when={getOverlappingPeriods(period(), props.allPeriods).length > 0}>
+              {/* Sub-events — a parent's children, captioned by the edge date.
+                  A full vertical scrollable list (one row per child). */}
+              <Show when={childRows().length > 0}>
                 <section>
-                  <h3 class={headingClass} style={headingStyle}>Overlapping Periods</h3>
-                  <div class="flex flex-wrap gap-x-3 gap-y-1">
-                    {getOverlappingPeriods(period(), props.allPeriods).map((p) => (
-                      <NavTag
-                        label={p.name}
-                        onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
-                        onMouseLeave={() => props.onHighlightPeriod?.(null)}
-                        onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
-                      />
-                    ))}
+                  <h3 class={headingClass} style={headingStyle}>
+                    Sub-events ({childRows().length})
+                  </h3>
+                  <div
+                    class="flex flex-col overflow-y-auto"
+                    style={{ "max-height": "16rem" }}
+                  >
+                    <For each={childRows()}>
+                      {(row) => (
+                        <button
+                          type="button"
+                          class="text-left cursor-pointer flex items-baseline justify-between gap-3"
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            "border-bottom": "1px solid var(--color-rule)",
+                            padding: "0.375rem 0",
+                          }}
+                          onMouseEnter={() => props.onHighlightPeriod?.(row.node.id)}
+                          onMouseLeave={() => props.onHighlightPeriod?.(null)}
+                          onClick={() => {
+                            props.onHighlightPeriod?.(row.node.id);
+                            props.onItemClick?.(row.node);
+                          }}
+                        >
+                          <span
+                            class="text-sm truncate"
+                            style={{
+                              "font-family": "var(--font-display)",
+                              "font-style": "italic",
+                              color: "var(--color-ink)",
+                            }}
+                          >
+                            {eventName(row.node)}
+                          </span>
+                          <Show when={edgeCaption(row.edge)}>
+                            <span
+                              class="text-xs whitespace-nowrap shrink-0"
+                              style={{ color: "var(--color-ink-soft)" }}
+                            >
+                              {edgeCaption(row.edge)}
+                            </span>
+                          </Show>
+                        </button>
+                      )}
+                    </For>
                   </div>
                 </section>
               </Show>
 
-              {/* Began too late to see */}
-              <Show when={getNearbyBefore(period(), props.allPeriods).length > 0}>
+              {/* Part of — a child's parents, referencing the edge date. */}
+              <Show when={parentRows().length > 0}>
                 <section>
-                  <h3 class={headingClass} style={headingStyle}>Began too late to see</h3>
-                  <div class="flex flex-wrap gap-x-3 gap-y-1">
-                    {getNearbyBefore(period(), props.allPeriods).map((p) => (
-                      <NavTag
-                        label={p.name}
-                        onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
-                        onMouseLeave={() => props.onHighlightPeriod?.(null)}
-                        onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
-                      />
-                    ))}
+                  <h3 class={headingClass} style={headingStyle}>Part of</h3>
+                  <div class="flex flex-wrap gap-x-3 gap-y-1.5">
+                    <For each={parentRows()}>
+                      {(row) => (
+                        <div class="flex flex-col">
+                          <NavTag
+                            label={eventName(row.node)}
+                            onMouseEnter={() => props.onHighlightPeriod?.(row.node.id)}
+                            onMouseLeave={() => props.onHighlightPeriod?.(null)}
+                            onClick={() => {
+                              props.onHighlightPeriod?.(row.node.id);
+                              props.onItemClick?.(row.node);
+                            }}
+                          />
+                          <Show when={edgeCaption(row.edge)}>
+                            <span class="text-xs" style={{ color: "var(--color-ink-soft)" }}>
+                              {edgeCaption(row.edge)}
+                            </span>
+                          </Show>
+                        </div>
+                      )}
+                    </For>
                   </div>
                 </section>
               </Show>
 
-              {/* Ended too early to see */}
-              <Show when={getNearbyAfter(period(), props.allPeriods).length > 0}>
-                <section>
-                  <h3 class={headingClass} style={headingStyle}>Ended too early to see</h3>
-                  <div class="flex flex-wrap gap-x-3 gap-y-1">
-                    {getNearbyAfter(period(), props.allPeriods).map((p) => (
-                      <NavTag
-                        label={p.name}
-                        onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
-                        onMouseLeave={() => props.onHighlightPeriod?.(null)}
-                        onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
-                      />
-                    ))}
-                  </div>
-                </section>
+              <Show when={datedPeriod()}>
+                {(dated) => (
+                  <>
+                    {/* Overlapping Periods */}
+                    <Show when={getOverlappingPeriods(dated(), props.allPeriods).length > 0}>
+                      <section>
+                        <h3 class={headingClass} style={headingStyle}>Overlapping Periods</h3>
+                        <div class="flex flex-wrap gap-x-3 gap-y-1">
+                          {getOverlappingPeriods(dated(), props.allPeriods).map((p) => (
+                            <NavTag
+                              label={eventName(p)}
+                              onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
+                              onMouseLeave={() => props.onHighlightPeriod?.(null)}
+                              onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    </Show>
+
+                    {/* Began too late to see */}
+                    <Show when={getNearbyBefore(dated(), props.allPeriods).length > 0}>
+                      <section>
+                        <h3 class={headingClass} style={headingStyle}>Began too late to see</h3>
+                        <div class="flex flex-wrap gap-x-3 gap-y-1">
+                          {getNearbyBefore(dated(), props.allPeriods).map((p) => (
+                            <NavTag
+                              label={eventName(p)}
+                              onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
+                              onMouseLeave={() => props.onHighlightPeriod?.(null)}
+                              onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    </Show>
+
+                    {/* Ended too early to see */}
+                    <Show when={getNearbyAfter(dated(), props.allPeriods).length > 0}>
+                      <section>
+                        <h3 class={headingClass} style={headingStyle}>Ended too early to see</h3>
+                        <div class="flex flex-wrap gap-x-3 gap-y-1">
+                          {getNearbyAfter(dated(), props.allPeriods).map((p) => (
+                            <NavTag
+                              label={eventName(p)}
+                              onMouseEnter={() => props.onHighlightPeriod?.(p.id)}
+                              onMouseLeave={() => props.onHighlightPeriod?.(null)}
+                              onClick={() => { props.onHighlightPeriod?.(p.id); props.onItemClick?.(p); }}
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    </Show>
+                  </>
+                )}
               </Show>
 
               {/* External links */}
@@ -441,7 +613,8 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
               </Show>
             </div>
           </>
-        )}
+          );
+        }}
       </Show>
     </aside>
   );

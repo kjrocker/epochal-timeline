@@ -12,9 +12,10 @@ import {
   calculateTimelineHeight,
   MIN_TIMELINE_WIDTH,
 } from "../components/timeline-content";
-import { getGlobalData } from "../data";
+import { getGlobalData, eventName } from "../data";
+import { uniqBy } from "ramda";
 import { BarSection } from "../components/timeline-bar-section";
-import { TimelineEvent } from "../data";
+import type { EventNode, DatedEvent } from "../data";
 import { PeriodDrawer } from "../components/period-drawer";
 import { ViewportSlider } from "../components/viewport-slider";
 import { SectionLabelOverlay } from "../components/section-label-overlay";
@@ -84,19 +85,28 @@ function Home() {
     setViewWidth(cw);
   };
 
-  const allPeriods = createMemo(() => {
+  const eventsById = createMemo<Map<string, EventNode>>(
+    () => data()?.events ?? new Map(),
+  );
+
+  // The drawer's overlap/nearby pool: dated top-level periods only (children
+  // must not enter the overlap/bar math), deduped by id across timelines.
+  const allPeriods = createMemo<DatedEvent[]>(() => {
     const d = data();
     if (!d) return [];
-    return d.events;
+    return uniqBy(
+      (p) => p.id,
+      d.timelines.flatMap((t) => t.periods),
+    );
   });
 
-  const selectedPeriod = createMemo(() => {
+  const selectedPeriod = createMemo<EventNode | null>(() => {
     const id = search().period;
     if (!id) return null;
-    return allPeriods().find((p) => p.id === id) ?? null;
+    return eventsById().get(id) ?? null;
   });
 
-  const handleItemClick = (period: TimelineEvent) => {
+  const handleItemClick = (period: EventNode) => {
     navigate({ to: "/", search: { period: period.id } });
   };
 
@@ -146,7 +156,7 @@ function Home() {
             const sections = data().timelines.map(
               (t): BarSection => ({
                 type: "bar",
-                label: t.name,
+                label: eventName(t),
                 data: t.periods,
                 milestones: t.milestones,
               }),
@@ -194,6 +204,7 @@ function Home() {
         period={selectedPeriod()}
         onClose={handleDrawerClose}
         allPeriods={allPeriods()}
+        eventsById={eventsById()}
         onHighlightPeriod={setHighlightedPeriodId}
         onItemClick={handleItemClick}
       />

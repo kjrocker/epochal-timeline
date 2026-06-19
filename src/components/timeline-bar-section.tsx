@@ -10,16 +10,16 @@ import {
 } from "./constants";
 import { MilestoneLines } from "./milestone-lines";
 import styles from "./timeline-bar-section.module.css";
-import { TimelineEvent } from "../data";
+import { eventName, type DatedEvent } from "../data";
 import { plainDateToDate } from "../lib/plain-date-to-date";
 
-export type BarItem = TimelineEvent & { row: number };
+export type BarItem = DatedEvent & { row: number };
 
 export interface BarSection {
   type: "bar";
   label: string;
   data: BarItem[];
-  milestones?: TimelineEvent[];
+  milestones?: DatedEvent[];
 }
 
 export const getTotalHeight = (section: BarSection) =>
@@ -49,7 +49,7 @@ export const BarSectionRenderer = (props: {
   sectionHeight: number;
   onItemClick?: (period: BarItem) => void;
   highlightedPeriodId?: string | null;
-  milestones?: TimelineEvent[];
+  milestones?: DatedEvent[];
   textScaleX?: number;
 }) => {
   return (
@@ -102,7 +102,7 @@ export const BarSectionRenderer = (props: {
           const clipId = () => `clip-${item.id}`;
           const colors = () => typeColor([""]);
           const a11yLabel = () =>
-            `${item.name}, from ${formatDateForA11y(startDate())} to ${formatDateForA11y(endDate())}`;
+            `${eventName(item)}, from ${formatDateForA11y(startDate())} to ${formatDateForA11y(endDate())}`;
 
           const isHighlighted = () => props.highlightedPeriodId === item.id;
 
@@ -149,7 +149,7 @@ export const BarSectionRenderer = (props: {
                 ry={2}
                 class={styles.timelineBar}
               >
-                <title>{item.name}</title>
+                <title>{eventName(item)}</title>
               </rect>
               {/* Inner shadow — one-sided, top edge, gives a pressed-into-paper feel */}
               <rect
@@ -193,7 +193,7 @@ export const BarSectionRenderer = (props: {
                   }}
                   aria-hidden="true"
                 >
-                  {item.name}
+                  {eventName(item)}
                 </text>
               </g>
             </g>

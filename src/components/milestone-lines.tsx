@@ -1,6 +1,6 @@
 import { ScaleTime } from "d3-scale";
 import { For } from "solid-js";
-import { TimelineEvent } from "../data";
+import { eventName, type DatedEvent } from "../data";
 import { plainDateToDate } from "../lib/plain-date-to-date";
 import styles from "./milestone-lines.module.css";
 
@@ -8,7 +8,7 @@ const LABEL_STAGGER_OFFSETS = [0, 18];
 
 interface MilestoneLinesProps {
   x: ScaleTime<number, number, never>;
-  milestones: TimelineEvent[];
+  milestones: DatedEvent[];
   y1: number;
   y2: number;
   stroke?: string;
@@ -17,7 +17,7 @@ interface MilestoneLinesProps {
   textScaleX?: number;
 }
 
-const milestoneDate = (m: TimelineEvent): Date =>
+const milestoneDate = (m: DatedEvent): Date =>
   plainDateToDate(m.date_range.lower);
 
 export function MilestoneLines(props: MilestoneLinesProps) {
@@ -37,7 +37,7 @@ export function MilestoneLines(props: MilestoneLinesProps) {
 
         return (
           <g class={styles.line}>
-            <title>{milestone.name}</title>
+            <title>{eventName(milestone)}</title>
             {/* Invisible wide hit target */}
             <line
               x1={mx()}
@@ -70,7 +70,7 @@ export function MilestoneLines(props: MilestoneLinesProps) {
               dominant-baseline="hanging"
               transform={`translate(${mx() + 4}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(mx() + 4)}, 0)`}
             >
-              {milestone.name}
+              {eventName(milestone)}
             </text>
           </g>
         );

@@ -84,111 +84,106 @@ export type DateRangeExport = z.infer<typeof DateRangeSchema>;
 export type ExportedEvent = z.infer<typeof ExportedEventSchema>;
 export type TimelinesExport = z.infer<typeof TimelinesExportSchema>;
 
-// --- Resolved shape the visualization consumes -----------------------------
+// --- Parsed export the visualization consumes ------------------------------
 //
-// We renormalize the export back into the array-of-timelines-with-embedded-
-// `events` shape the UI already reads, coalescing the now-nullable fields so
-// downstream code can keep treating them as plain strings / non-null dates.
+// We mirror the backend's grouped export faithfully rather than renormalizing
+// it: events are keyed by id, dates are parsed to Temporal.PlainDate, nullable
+// fields are preserved, and the children/parents edges stay intact. Rendering
+// concerns (row layout, bounds, non-null display) are thin derivations on top
+// (see ./index.ts). Nullables are coalesced at the edges via the helpers below.
 
-export interface DateRange {
-  lower: Temporal.PlainDate;
-  upper: Temporal.PlainDate;
+export interface ParsedDateRange {
+  lower: Temporal.PlainDate | null;
+  upper: Temporal.PlainDate | null;
   lower_inclusive: boolean;
   upper_inclusive: boolean;
 }
 
-export interface TimelineEvent {
+/**
+ * A directed edge to another event, carrying its own per-relationship date
+ * override (e.g. a reign vs. a lifespan). `id` is the related event's id.
+ */
+export interface EventEdge {
   id: string;
-  name: string;
-  type: string;
-  description: string;
-  date_expression: string;
-  date_range: DateRange;
-  referenced_event_ids: string[];
-  referenced_urls: string[];
+  date_expression: string | null;
+  date_range: ParsedDateRange | null;
 }
 
-export interface Timeline {
+interface EventBase {
   id: string;
-  name: string;
-  description: string;
-  event_count: number;
-  earliest_start: Temporal.PlainDate;
-  latest_end: Temporal.PlainDate;
+  name: string | null;
+  description: string | null;
+  type: string | null;
+  date_expression: string | null;
+  date_range: ParsedDateRange | null;
   referenced_event_ids: string[];
   referenced_urls: string[];
   inserted_at: string;
   updated_at: string;
-  events: TimelineEvent[];
 }
 
-// A resolved event must have a fully-dated range to be placed on the timeline.
-function resolveEvent(event: ExportedEvent): TimelineEvent | null {
-  const dr = event.date_range;
-  if (!dr || !dr.lower || !dr.upper) return null;
-  return {
-    id: event.id,
-    name: event.name ?? "",
-    type: event.type ?? "",
-    description: event.description ?? "",
-    date_expression: event.date_expression ?? "",
-    date_range: {
-      lower: dr.lower,
-      upper: dr.upper,
-      lower_inclusive: dr.lower_inclusive,
-      upper_inclusive: dr.upper_inclusive,
-    },
-    referenced_event_ids: event.referenced_event_ids,
-    referenced_urls: event.referenced_urls,
+/** A top-level (layer 0) event, exposing its children edges. */
+export interface ParentEvent extends EventBase {
+  layer: 0;
+  children: EventEdge[];
+}
+
+/** A sub-event (layer 1) event, exposing its parent edges. */
+export interface ChildEvent extends EventBase {
+  layer: 1;
+  parents: EventEdge[];
+}
+
+/** Events are discriminated by `layer`. */
+export type EventNode = ParentEvent | ChildEvent;
+
+export interface TimelineMeta {
+  id: string;
+  name: string | null;
+  description: string | null;
+  referenced_event_ids: string[];
+  referenced_urls: string[];
+  inserted_at: string;
+  updated_at: string;
+  event_count: number;
+  earliest_start: Temporal.PlainDate | null;
+  latest_end: Temporal.PlainDate | null;
+  event_ids: string[];
+}
+
+export interface ParsedExport {
+  timelines: Map<string, TimelineMeta>;
+  events: Map<string, EventNode>;
+}
+
+/**
+ * An EventNode whose date_range carries both bounds — the shape the timeline
+ * layout (bars, rows, bounds) requires. Use `isDated` to narrow to it.
+ */
+export type DatedEvent = EventNode & {
+  date_range: ParsedDateRange & {
+    lower: Temporal.PlainDate;
+    upper: Temporal.PlainDate;
   };
+};
+
+/** Coalesce a possibly-null event/timeline name for display. */
+export const eventName = (e: { name: string | null }): string => e.name ?? "";
+
+/** Narrow an event to one with a fully-dated range. */
+export function isDated(e: EventNode): e is DatedEvent {
+  return !!e.date_range?.lower && !!e.date_range?.upper;
 }
 
-export function loadTimelines(): Timeline[] {
+/**
+ * Parse the bundled export into the canonical events-by-id map plus timeline
+ * metadata. Records become Maps; dates and edges are already parsed by the
+ * zod schemas above.
+ */
+export function loadExport(): ParsedExport {
   const { timelines, events } = TimelinesExportSchema.parse(data);
-
-  const resolved: Timeline[] = [];
-  for (const t of Object.values(timelines)) {
-    // Resolve event_ids via the top-level events map, dropping ids that are
-    // missing or lack a usable date_range. Unattached closure events (events
-    // pulled in only as a parent/child of an attached one) and date-less
-    // events are intentionally excluded this pass — hierarchy and person-
-    // specific rendering are deferred.
-    const resolvedEvents = t.event_ids
-      .map((id) => events[id])
-      .filter((e): e is ExportedEvent => e !== undefined)
-      .map(resolveEvent)
-      .filter((e): e is TimelineEvent => e !== null);
-
-    // Drop timelines with no dated events to render.
-    if (resolvedEvents.length === 0) continue;
-
-    // Derive bounds from the resolved events rather than the (now-nullable)
-    // export fields, so they're always present and consistent with what we draw.
-    let earliest = resolvedEvents[0]!.date_range.lower;
-    let latest = resolvedEvents[0]!.date_range.upper;
-    for (const e of resolvedEvents) {
-      if (Temporal.PlainDate.compare(e.date_range.lower, earliest) < 0) {
-        earliest = e.date_range.lower;
-      }
-      if (Temporal.PlainDate.compare(e.date_range.upper, latest) > 0) {
-        latest = e.date_range.upper;
-      }
-    }
-
-    resolved.push({
-      id: t.id,
-      name: t.name ?? "",
-      description: t.description ?? "",
-      event_count: t.event_count,
-      earliest_start: earliest,
-      latest_end: latest,
-      referenced_event_ids: t.referenced_event_ids,
-      referenced_urls: t.referenced_urls,
-      inserted_at: t.inserted_at,
-      updated_at: t.updated_at,
-      events: resolvedEvents,
-    });
-  }
-
-  return resolved;
+  return {
+    timelines: new Map<string, TimelineMeta>(Object.entries(timelines)),
+    events: new Map<string, EventNode>(Object.entries(events)),
+  };
 }

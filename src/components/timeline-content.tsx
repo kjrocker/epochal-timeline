@@ -7,7 +7,7 @@ import {
   BarSectionRenderer,
   getTotalHeight,
 } from "./timeline-bar-section";
-import { TimelineEvent } from "../data";
+import type { DatedEvent, EventNode } from "../data";
 import { MilestoneLines } from "./milestone-lines";
 
 interface TimelineProps {
@@ -17,9 +17,9 @@ interface TimelineProps {
   width: number;
   height: number;
   textScaleX?: number;
-  onItemClick?: (period: TimelineEvent) => void;
+  onItemClick?: (period: EventNode) => void;
   highlightedPeriodId?: string | null;
-  globalMilestones?: TimelineEvent[];
+  globalMilestones?: DatedEvent[];
 }
 
 /** Padding between last section and bottom axis */
