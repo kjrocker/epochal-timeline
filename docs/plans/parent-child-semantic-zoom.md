@@ -1,9 +1,43 @@
 # Plan: Semantic-Zoom Reveal of Child Events (and Overlap Resolution)
 
-**Status:** Draft spec — not yet implemented.
 **Scope:** A multi-session feature. Each numbered Phase in §10 is sized to be a self-contained
 session with its own acceptance criteria.
 **Driving example:** "The Papacy" — one parent bar today, 258 child popes underneath it.
+
+---
+
+## 0. Current state (read this first)
+
+| Phase | Status | Notes |
+| --- | --- | --- |
+| **1 — Overlap resolution (data only)** | ✅ **Done** | Committed; no rendering touched. |
+| **2 — Render fully-expanded band** | ◻ Next | This is the next session. |
+| 3 — LOD ladder + transitions | ◻ | |
+| 4 — Deeper zoom | ◻ | |
+| 5 — Manual override + a11y | ◻ | |
+| 6 — Generalize & document | ◻ | |
+
+**What Phase 1 landed (already on disk — do not rebuild):**
+
+- `src/data/config.ts` — `OVERLAP_RESOLUTION = { strategy: "midpoint", maxAutoResolveYears: 2 }`.
+- `src/data/resolve-overlaps.ts` — `resolveOverlaps(segments, { strategy, maxAutoResolveDays })`
+  → `{ resolved: (T & { anomaly })[], diagnostics }`. Pure, half-open aware, frontier-based sweep;
+  wide overlaps flagged (not trimmed), would-be inversions clamped to zero-width.
+- `src/data/expandable.ts` — `materializeChildren(parent, events, config?)` →
+  `{ parentId, segments: (ChildSegment & { anomaly, row })[], childRowCount, diagnostics }`.
+  Pipeline: edges → reign ranges (edge range, else node lifespan) → `resolveOverlaps` → `assignRows`.
+  Each `ChildSegment` also carries `reignDays`, `hasDetail`, `importance` (precomputed for Phase 3).
+- `src/data/resolve-overlaps.test.ts` — 11 unit + 2 real-Papacy integration tests, green.
+
+**Facts the tests pinned (rely on these, don't re-derive):**
+
+- Once anomalies are set aside, the clean popes are sequential → `assignRows` gives `maxRow === 0`
+  (one row). This is the load-bearing assumption for the in-band subdivision (§3).
+- **But `materializeChildren().childRowCount` is computed over *all* segments including the
+  flagged anomalies, which are left overlapping on purpose — so for The Papacy `childRowCount` is
+  ≈ `1` (maxRow), i.e. the expanded band is ~2 rows tall, NOT 1.** Size the band from
+  `childRowCount`, never from an assumption of one row. (See §6.3.)
+- `childRowCount` is a **maxRow index** (0-based): rows used = `childRowCount + 1`.
 
 ---
 
@@ -415,21 +449,25 @@ Per `docs/STYLE_GUIDE.md`: no drop shadows, no rotated text, no bright colors, h
 
 ### 6.1 Data layer — materialize children into segments
 
-New code path (extend `src/data/index.ts`, or a sibling `src/data/expandable.ts`):
+**This step is already built (Phase 1):** `materializeChildren(parent, events, config?)` in
+`src/data/expandable.ts` runs the full pipeline (edges → reign ranges → `resolveOverlaps` →
+`assignRows`) and returns `{ parentId, segments, childRowCount, diagnostics }`. Phase 2 does **not**
+re-implement it — it only *calls* it and threads the result into the render model.
 
-```
-For each parent (layer-0) event with children:
-  1. Resolve child edges -> { childNode, reignRange }  (reignRange = edge.date_range ?? childNode.date_range)
-     (reuse the resolveEdges/edgeLower logic from period-drawer.tsx:31-46)
-  2. Drop children without a usable reign range (isDated on the edge range).
-  3. segments = resolveOverlaps(reignRanges, OVERLAP_RESOLUTION)   // §4
-  4. Compute an importance score per segment (reign length + has-description/urls).  // §5.3
-  5. [segmentsWithRows, childRowCount] = assignRows(segments)      // expect childRowCount === 0 (one row)
-  6. Attach to the parent render model as `expansion: { segments, childRowCount, diagnostics }`.
-```
+**Wiring point (Phase 2):** in `getGlobalData()` (`src/data/index.ts:38-60`), inside the
+`for (const t of timelines.values())` loop where `periods` are assembled. For each `period` that is a
+layer-0 `ParentEvent` with children, call `materializeChildren(period, events)` and attach the result
+to that period's render model. Note **the Papacy reaches this loop as a direct `event_id` of the
+"Long Running Empires" timeline** (verified: that timeline has 2 layer-0 + 7 layer-1 direct events);
+children popes are pulled in *by* `materializeChildren` from the edges, not from `event_ids`.
 
 Extend the render model (`TimelineRender` / `BarItem`) so a period can optionally carry its expansion
-data. Keep it lazy/cheap — 258 segments is trivial; this all happens once at load.
+data, e.g. `expansion?: MaterializedChildren`. Keep it lazy/cheap — 258 segments is trivial; this all
+happens once at load.
+
+> Reminder (see §0): `childRowCount` for The Papacy is ≈ `1` (a maxRow index), because the flagged
+> anomalies stay overlapping and `assignRows` stacks them. The *clean* popes are one row; the band is
+> ~2 rows once anomalies are included. Size the band from `childRowCount + 1` rows.
 
 ### 6.2 Component layer — an "expandable bar" renderer
 
@@ -443,20 +481,29 @@ In `timeline-bar-section.tsx`, a parent `BarItem` that has `expansion` renders t
 - Per-segment: position `x=scale(seg.lower)`, `width=scale(seg.upper)-scale(seg.lower)`, label gated by
   `MIN_LABEL_PX`, click/hover wired to `onItemClick`/highlight.
 
+**Child-click wiring (type note):** a segment is a `ChildSegment` (id + dates + importance), **not** a
+full `EventNode`/`BarItem`. Don't try to pass it to `onItemClick` (typed `(period: EventNode)`).
+Instead open the drawer **by id**: on click, `navigate({ to:"/", search:{ period: seg.id } })` — the
+drawer already resolves the id against `eventsById` and renders the pope (its "Part of → The Papacy"
+section works for free). The cleanest path is a small new callback (e.g. `onSelectId(id: string)`)
+threaded from `routes/index.tsx`, rather than overloading `onItemClick`'s node type. Hover/highlight
+reuses `highlightedPeriodId` (already an id), so segment highlight needs no new plumbing.
+
 The LOD threshold constants (segPx breakpoints, hysteresis margins, `MIN_LABEL_PX`) live in
-`constants.ts` next to the existing geometry constants.
+`constants.ts` next to the existing geometry constants. (Phase 2 renders LOD 3 only, so it needs only
+the band-sizing math below; the breakpoints arrive in Phase 3.)
 
 ### 6.3 Reactive section height — only when it actually changes
 
-In the **common case (Papacy: one row at every rung) the band height never changes**, so the eager
-height pipeline (§2.3) needs no change at all. Height only changes when:
+The band height is **constant across zoom** regardless — what changes between rungs is only the
+band's *internal* rendering, never its height (this is the §3 payoff). For The Papacy the band is
+`childRowCount + 1` rows tall: in practice **~2 rows** (the clean popes pack into one row; the flagged
+anomalies stack onto a second). It is *not* one row — don't size it as such. A band's height only
+differs from a plain bar when its children need >1 row, which here they do only because of anomalies.
 
-- a parent's resolved children need >1 row (real co-reigns / flagged anomalies), or
-- `forced-open` at a zoom where one-row individual labels don't fit and we choose the taller fallback.
+Decide the policy in Phase 3 (Phase 2 just uses (A)):
 
-Decide the policy in Phase 3:
-
-- **(A) Stable height (recommended first):** always reserve `max(1, childRowCount)` rows for an
+- **(A) Stable height (recommended, use in Phase 2):** reserve `(childRowCount + 1)` rows for an
   expandable band, computed once at load. Height is constant across zoom → `calculateTimelineHeight`,
   `getTotalHeight`, and `section-label-overlay` all keep working untouched. Anomalies cost a fixed
   extra row. Simple, no reactive-height refactor.
@@ -533,18 +580,23 @@ sensitivity acceptable. This is isolated and can land independently.
 
 Each phase is independently shippable and testable.
 
-- **Phase 1 — Overlap resolution (data only, no visual change).**
-  Build `src/data/resolve-overlaps.ts` + `config.ts` + tests. Wire it into a new child-materialization
-  step that runs but isn't rendered yet (assert single-row packing + diagnostics in a test). No UI.
-  *Done when:* tests green, diagnostics list the known anomalies, `assignRows` on resolved Papacy
-  children yields one row.
+- **Phase 1 — Overlap resolution (data only, no visual change).** ✅ **DONE** (see §0).
+  Built `resolve-overlaps.ts` + `config.ts` + `expandable.ts` + tests.
+  *Done when (met):* tests green; diagnostics flag the known anomalies; the **clean** popes
+  (anomalies excluded) pack into a single row — `assignRows(clean) → maxRow === 0`.
 
-- **Phase 2 — Render the fully-expanded band (no LOD yet).**
-  Materialize Papacy children into segments and always draw them as individual segments within the
-  parent band (LOD 3 only), behind a dev flag. Wire click→drawer and hover. Choose section-height
-  policy (A). Wire real `type` colors while here.
-  *Done when:* zooming in shows clickable pope segments in one row; clicking opens the pope drawer;
-  vertical layout stable.
+- **Phase 2 — Render the fully-expanded band (no LOD yet).** ◻ NEXT
+  Call `materializeChildren` from `getGlobalData` (§6.1 wiring point), attach `expansion` to the parent
+  render model, and always draw children as individual segments within the parent band (LOD 3 only),
+  behind a dev flag. Open the pope drawer by id on click (§6.2 child-click note); reuse
+  `highlightedPeriodId` for hover. Use section-height policy (A): band = `childRowCount + 1` rows.
+  Wire real `type` colors while here (replace the `typeColor([""])` quirk, §2.3).
+  - **Dev flag:** a single exported boolean constant `EXPANDABLE_BARS = true` in `src/data/config.ts`
+    (the existing config module). Gate the `<ExpandableBar>` branch on it. A plain constant — not env
+    or URL — keeps it trivially toggleable and removable; Phase 3 deletes the flag when LOD lands.
+  *Done when:* with the flag on, zooming into The Papacy shows individual, clickable pope segments
+  filling the band; clicking one opens that pope's drawer; the flag off restores today's single bar;
+  vertical layout is stable (no reflow on zoom) and the rest of the timeline is unchanged.
 
 - **Phase 3 — The LOD ladder + transitions.**
   Add `segPx` derivation, the 4 rungs, per-segment label gate, importance ranking, hysteresis, and
@@ -572,10 +624,11 @@ Each phase is independently shippable and testable.
 
 | Area | File(s) | Change |
 | --- | --- | --- |
-| Overlap resolution | `src/data/resolve-overlaps.ts` (new), `*.test.ts` (new) | §4 algorithm + tests |
-| Config knob | `src/data/config.ts` (new) | `OVERLAP_RESOLUTION` |
-| Materialize children | `src/data/index.ts` or `src/data/expandable.ts` (new) | §6.1 pipeline; extend `TimelineRender`/`BarItem` |
-| Expandable bar | `src/components/timeline-bar-section.tsx` | new `<ExpandableBar>` branch, §6.2 |
+| Overlap resolution | `src/data/resolve-overlaps.ts`, `resolve-overlaps.test.ts` | ✅ Phase 1 done — §4 algorithm + tests |
+| Config knob | `src/data/config.ts` | ✅ `OVERLAP_RESOLUTION` done; Phase 2 adds `EXPANDABLE_BARS` flag |
+| Materialize children | `src/data/expandable.ts` (`materializeChildren`) | ✅ Phase 1 done — §6.1 pipeline |
+| Wire into render model | `src/data/index.ts` (`getGlobalData` :38-60) | Phase 2 — call `materializeChildren`, extend `TimelineRender`/`BarItem` with `expansion` |
+| Expandable bar | `src/components/timeline-bar-section.tsx` | Phase 2 — new `<ExpandableBar>` branch, §6.2 |
 | LOD/geometry constants | `src/components/constants.ts` | segPx breakpoints, hysteresis, `MIN_LABEL_PX`, `MIN_CHILDREN_TO_SUBDIVIDE` |
 | Zoom range | `src/routes/index.tsx` (`MIN_VIEW_WIDTH`) and/or `timeline-content.tsx` (`MIN_TIMELINE_WIDTH`) | §6.4 |
 | Reactive height (only if policy B) | `timeline-bar-section.tsx`, `timeline-content.tsx`, `section-label-overlay.tsx`, `routes/index.tsx` | §6.3 |
