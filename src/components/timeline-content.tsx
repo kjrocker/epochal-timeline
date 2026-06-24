@@ -18,6 +18,7 @@ interface TimelineProps {
   height: number;
   textScaleX?: number;
   onItemClick?: (period: EventNode) => void;
+  onSelectId?: (id: string) => void;
   highlightedPeriodId?: string | null;
   globalMilestones?: DatedEvent[];
 }
@@ -121,6 +122,7 @@ export function TimelineContent(props: TimelineProps) {
               startHeight={height}
               sectionHeight={getTotalHeight(section)}
               onItemClick={props.onItemClick}
+              onSelectId={props.onSelectId}
               highlightedPeriodId={props.highlightedPeriodId}
               milestones={section.milestones}
               textScaleX={scaleX()}

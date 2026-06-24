@@ -183,6 +183,9 @@ function Home() {
                         height={height}
                         textScaleX={viewWidth() / containerWidth()}
                         onItemClick={handleItemClick}
+                        onSelectId={(id) =>
+                          navigate({ to: "/", search: { period: id } })
+                        }
                         highlightedPeriodId={highlightedPeriodId()}
                         globalMilestones={[]}
                       />
