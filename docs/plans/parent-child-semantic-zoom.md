@@ -11,8 +11,8 @@ session with its own acceptance criteria.
 | Phase | Status | Notes |
 | --- | --- | --- |
 | **1 — Overlap resolution (data only)** | ✅ **Done** | Committed; no rendering touched. |
-| **2 — Render fully-expanded band** | ◻ Next | This is the next session. |
-| 3 — LOD ladder + transitions | ◻ | |
+| **2 — Render fully-expanded band (LOD 3, dev-flagged)** | ✅ **Done** | Committed; `EXPANDABLE_BARS` on. |
+| **3 — LOD ladder + transitions** | ◻ Next | This is the next session. |
 | 4 — Deeper zoom | ◻ | |
 | 5 — Manual override + a11y | ◻ | |
 | 6 — Generalize & document | ◻ | |
@@ -38,6 +38,48 @@ session with its own acceptance criteria.
   ≈ `1` (maxRow), i.e. the expanded band is ~2 rows tall, NOT 1.** Size the band from
   `childRowCount`, never from an assumption of one row. (See §6.3.)
 - `childRowCount` is a **maxRow index** (0-based): rows used = `childRowCount + 1`.
+
+**What Phase 2 landed (already on disk — do not rebuild):**
+
+- `src/data/config.ts` — `EXPANDABLE_BARS = true`: a plain dev-flag constant. **Phase 3 deletes it**
+  along with the branch that gates on it (it gates both the data wiring and the `<ExpandableBar>`
+  branch).
+- `src/data/index.ts` — `getGlobalData()`, gated on `EXPANDABLE_BARS`: attaches
+  `materializeChildren(parent, events)` as `period.expansion` to every layer-0 `ParentEvent` with
+  `children.length > 0` (skips parents whose children yield zero segments), then runs the new pure
+  exported helper **`expandBandRows(items) → [items, row_count]`**. This is policy (A) (§6.3): it
+  re-numbers `row` so each expandable parent's band occupies `childRowCount + 1` contiguous rows,
+  shifting every later item down. Flag off → output identical to before.
+- `src/components/timeline-bar-section.tsx` — `BarItem` gained `expansion?: MaterializedChildren`;
+  new **`<ExpandableBar>`** renders **LOD 3 only, always all segments** (a low-opacity backing rect
+  across the parent's own range + a `<For>` of per-segment rects with clipped, counter-scaled labels,
+  reusing the existing clip/counter-scale machinery). The `<For each={props.data}>` body branches to
+  it when `EXPANDABLE_BARS && item.expansion`. The `typeColor([""])` quirk is fixed to
+  `typeColor([item.type ?? ""])` for **both** plain bars and segments — popes (`type:"person"`) now
+  render in the person palette.
+- **Child-click by id is wired** (§6.2): `onSelectId?: (id) => void` threads
+  `routes/index.tsx` → `timeline-content.tsx` → `BarSectionRenderer` → `<ExpandableBar>`; a segment's
+  click / Enter / Space calls `navigate({ to:"/", search:{ period: seg.id } })` and the drawer opens
+  the pope (its "Part of → The Papacy" section works for free).
+- `src/data/expand-band-rows.test.ts` — `expandBandRows` unit tests + a "Long Running Empires"
+  integration assertion. All tests green; `pnpm run build` (vite + `tsc --noEmit`) clean.
+
+**Facts Phase 2 pinned (rely on these in Phase 3):**
+
+- The Papacy materializes to **258 segments, `childRowCount === 1`** (band = 2 rows). In the real
+  render its base row is 0 and the section's max row is 4, so the band bottom (row 1) does **not**
+  exceed the section height — see the `getTotalHeight` caveat below.
+- **Every layer-0 parent with ≥1 child currently expands**, not just The Papacy. Classical Japan
+  (1 child, `childRowCount === 0`) and Islamic Golden Age (1 child) now draw their single child as a
+  segment *instead of themselves*. Phase 3 should gate subdivision with `MIN_CHILDREN_TO_SUBDIVIDE`
+  (≈3, §7) so tiny parents fall back to a plain bar.
+- **`getTotalHeight` caveat (carry into Phase 3, which keeps policy (A)):** `getTotalHeight` derives
+  section height from `max(item.row)`, so policy (A) is "correct by construction" **only while a
+  parent's band bottom (`baseRow + childRowCount`) ≤ the section's max row.** True for The Papacy
+  today. If a future expandable parent is the bottom-most band in its section, the reserved rows
+  below it would be clipped — Phase 3 must preserve this invariant or teach `getTotalHeight` /
+  `expandBandRows` to account for the band's extent (a one-line `+ childRowCount` change, kept inside
+  the uniform-row contract).
 
 ---
 
@@ -585,7 +627,7 @@ Each phase is independently shippable and testable.
   *Done when (met):* tests green; diagnostics flag the known anomalies; the **clean** popes
   (anomalies excluded) pack into a single row — `assignRows(clean) → maxRow === 0`.
 
-- **Phase 2 — Render the fully-expanded band (no LOD yet).** ◻ NEXT
+- **Phase 2 — Render the fully-expanded band (no LOD yet).** ✅ **DONE** (see §0 "What Phase 2 landed").
   Call `materializeChildren` from `getGlobalData` (§6.1 wiring point), attach `expansion` to the parent
   render model, and always draw children as individual segments within the parent band (LOD 3 only),
   behind a dev flag. Open the pope drawer by id on click (§6.2 child-click note); reuse
@@ -599,8 +641,14 @@ Each phase is independently shippable and testable.
   vertical layout is stable (no reflow on zoom) and the rest of the timeline is unchanged.
 
 - **Phase 3 — The LOD ladder + transitions.**
-  Add `segPx` derivation, the 4 rungs, per-segment label gate, importance ranking, hysteresis, and
-  cross-fade. Parent name migration / bracket. Remove the dev flag.
+  Starting point: `<ExpandableBar>` already renders LOD 3 always (see "What Phase 2 landed", §0).
+  Inside it, add `segPx` derivation (§5.1) and the 4 rungs (§5.2), the per-segment label gate
+  (`MIN_LABEL_PX`), importance ranking (the `importance` field is already on each `ChildSegment`),
+  hysteresis, and the cross-fade. Parent name migration / bracket. Gate subdivision on
+  `MIN_CHILDREN_TO_SUBDIVIDE` so the 1-child parents (Classical Japan, Islamic Golden Age) fall back
+  to a plain bar instead of drawing their lone child. New LOD/geometry constants go in
+  `src/components/constants.ts`. **Remove the `EXPANDABLE_BARS` flag and its gate** once the ladder
+  lands. Keep policy (A) (stable height) and honor the `getTotalHeight` caveat (§0).
   *Done when:* the four rungs render at the documented breakpoints with no flicker at boundaries, and
   labels appear in importance order.
 
@@ -625,11 +673,12 @@ Each phase is independently shippable and testable.
 | Area | File(s) | Change |
 | --- | --- | --- |
 | Overlap resolution | `src/data/resolve-overlaps.ts`, `resolve-overlaps.test.ts` | ✅ Phase 1 done — §4 algorithm + tests |
-| Config knob | `src/data/config.ts` | ✅ `OVERLAP_RESOLUTION` done; Phase 2 adds `EXPANDABLE_BARS` flag |
+| Config knob | `src/data/config.ts` | ✅ `OVERLAP_RESOLUTION` (P1) + `EXPANDABLE_BARS` (P2) done; **Phase 3 deletes `EXPANDABLE_BARS`** |
 | Materialize children | `src/data/expandable.ts` (`materializeChildren`) | ✅ Phase 1 done — §6.1 pipeline |
-| Wire into render model | `src/data/index.ts` (`getGlobalData` :38-60) | Phase 2 — call `materializeChildren`, extend `TimelineRender`/`BarItem` with `expansion` |
-| Expandable bar | `src/components/timeline-bar-section.tsx` | Phase 2 — new `<ExpandableBar>` branch, §6.2 |
-| LOD/geometry constants | `src/components/constants.ts` | segPx breakpoints, hysteresis, `MIN_LABEL_PX`, `MIN_CHILDREN_TO_SUBDIVIDE` |
+| Wire into render model | `src/data/index.ts` (`getGlobalData`) | ✅ Phase 2 done — calls `materializeChildren`, `BarItem.expansion`, new pure `expandBandRows()` row-reservation pass (policy A) |
+| Expandable bar | `src/components/timeline-bar-section.tsx` | ✅ Phase 2 done — `<ExpandableBar>` (LOD 3 only) + color fix; **Phase 3 adds LOD logic inside it** |
+| Child-click by id | `src/routes/index.tsx`, `timeline-content.tsx`, `timeline-bar-section.tsx` | ✅ Phase 2 done — `onSelectId` threaded end-to-end |
+| LOD/geometry constants | `src/components/constants.ts` | Phase 3 — segPx breakpoints, hysteresis, `MIN_LABEL_PX`, `MIN_CHILDREN_TO_SUBDIVIDE` |
 | Zoom range | `src/routes/index.tsx` (`MIN_VIEW_WIDTH`) and/or `timeline-content.tsx` (`MIN_TIMELINE_WIDTH`) | §6.4 |
 | Reactive height (only if policy B) | `timeline-bar-section.tsx`, `timeline-content.tsx`, `section-label-overlay.tsx`, `routes/index.tsx` | §6.3 |
 | Manual override | `routes/index.tsx` (state map), `period-drawer.tsx` (toggle) | §5.5 |
