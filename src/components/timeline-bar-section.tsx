@@ -61,7 +61,6 @@ export const BarSectionRenderer = (props: {
   onSelectId?: (id: string) => void;
   highlightedPeriodId?: string | null;
   milestones?: DatedEvent[];
-  textScaleX?: number;
   overrides?: Map<string, OverrideMode>;
 }) => {
   return (
@@ -100,7 +99,6 @@ export const BarSectionRenderer = (props: {
             props.data.length * (BLOCK_HEIGHT + BAR_GAP) +
             SECTION_HEADER_PADDING
           }
-          textScaleX={props.textScaleX}
         />
       </Show>
 
@@ -119,7 +117,6 @@ export const BarSectionRenderer = (props: {
                 x={props.x}
                 item={item}
                 startHeight={props.startHeight}
-                textScaleX={props.textScaleX}
                 highlightedPeriodId={props.highlightedPeriodId}
                 onItemClick={props.onItemClick}
                 onSelectId={props.onSelectId}
@@ -133,7 +130,6 @@ export const BarSectionRenderer = (props: {
               x={props.x}
               item={item}
               startHeight={props.startHeight}
-              textScaleX={props.textScaleX}
               highlightedPeriodId={props.highlightedPeriodId}
               onItemClick={props.onItemClick}
             />
@@ -153,7 +149,6 @@ function PlainBar(props: {
   x: ScaleTime<number, number, never>;
   item: BarItem;
   startHeight: number;
-  textScaleX?: number;
   highlightedPeriodId?: string | null;
   onItemClick?: (period: BarItem) => void;
 }) {
@@ -244,7 +239,6 @@ function PlainBar(props: {
           font-size="13"
           font-weight="500"
           fill={colors().ink}
-          transform={`translate(${barX() + LABEL_PADDING}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(barX() + LABEL_PADDING)}, 0)`}
           style={{
             "pointer-events": "none",
             "letter-spacing": "0.005em",
@@ -280,7 +274,6 @@ function ExpandableBar(props: {
   x: ScaleTime<number, number, never>;
   item: BarItem;
   startHeight: number;
-  textScaleX?: number;
   highlightedPeriodId?: string | null;
   onItemClick?: (period: BarItem) => void;
   onSelectId?: (id: string) => void;
@@ -288,7 +281,6 @@ function ExpandableBar(props: {
 }) {
   const expansion = () => props.item.expansion!;
   const childRowCount = () => expansion().childRowCount;
-  const scaleX = () => props.textScaleX ?? 1;
 
   const parentStartX = () =>
     props.x(plainDateToDate(props.item.date_range.lower));
@@ -298,16 +290,16 @@ function ExpandableBar(props: {
   const bandHeight = () =>
     (childRowCount() + 1) * BLOCK_HEIGHT + childRowCount() * BAR_GAP;
 
-  // Per-segment SVG widths are static (domain + range fixed), so the band's
-  // median segment width is computed once; only the ÷ textScaleX is reactive.
-  const medianSegWidthSVG = median(
-    expansion().segments.map(
-      (seg) =>
-        props.x(plainDateToDate(seg.date_range.upper)) -
-        props.x(plainDateToDate(seg.date_range.lower)),
-    ),
-  );
-  const medianSegPx = () => medianSegWidthSVG / scaleX();
+  // Median on-screen segment width drives the LOD rung. Now a direct screen-px
+  // measurement (props.x is the rescaled, 1:1 scale) — reactive to zoom.
+  const medianSegPx = () =>
+    median(
+      expansion().segments.map(
+        (seg) =>
+          props.x(plainDateToDate(seg.date_range.upper)) -
+          props.x(plainDateToDate(seg.date_range.lower)),
+      ),
+    );
 
   // One signal per band (not 258 memos) — the anti-flicker rung, recomputed
   // from the current rung so the hysteresis dead-band holds.
@@ -325,15 +317,18 @@ function ExpandableBar(props: {
   const colors = typeColor([props.item.type ?? ""]);
   const segCount = expansion().segments.length;
 
-  // Each segment's static geometry/labels, derived once.
+  // Per-segment data. segY/label/a11y are static; segX/segWidth are getters so
+  // they recompute on zoom (props.x is the rescaled scale).
   const segments = expansion().segments.map((seg) => {
-    const segX = props.x(plainDateToDate(seg.date_range.lower));
-    const segWidth = props.x(plainDateToDate(seg.date_range.upper)) - segX;
+    const lower = plainDateToDate(seg.date_range.lower);
+    const upper = plainDateToDate(seg.date_range.upper);
+    const segX = () => props.x(lower);
+    const segWidth = () => props.x(upper) - props.x(lower);
     const segY = getItemStartY(props.item.row + seg.row, props.startHeight);
     const label = seg.name ?? "";
     const a11yLabel = `${label}, from ${formatDateForA11y(
-      plainDateToDate(seg.date_range.lower),
-    )} to ${formatDateForA11y(plainDateToDate(seg.date_range.upper))}`;
+      lower,
+    )} to ${formatDateForA11y(upper)}`;
     return { seg, segX, segWidth, segY, label, a11yLabel };
   });
 
@@ -351,7 +346,6 @@ function ExpandableBar(props: {
           x={props.x}
           item={props.item}
           startHeight={props.startHeight}
-          textScaleX={props.textScaleX}
           highlightedPeriodId={props.highlightedPeriodId}
           onItemClick={props.onItemClick}
         />
@@ -401,9 +395,9 @@ function ExpandableBar(props: {
           <For each={segments}>
             {({ segX, segWidth, segY }, i) => (
               <rect
-                x={segX}
+                x={segX()}
                 y={segY}
-                width={segWidth}
+                width={segWidth()}
                 height={BLOCK_HEIGHT}
                 fill={colors.tint}
                 style={{
@@ -415,17 +409,17 @@ function ExpandableBar(props: {
               />
             )}
           </For>
-          {/* Hairline boundary dividers at each reign's start (counter-scaled to
-              stay ~1px wide on screen regardless of zoom). */}
+          {/* Hairline boundary dividers at each reign's start. Natural 1px now
+              that the scale is 1:1 on screen. */}
           <For each={segments}>
             {({ segX }) => (
               <line
-                x1={segX}
-                x2={segX}
+                x1={segX()}
+                x2={segX()}
                 y1={bandY()}
                 y2={bandY() + bandHeight()}
                 stroke="var(--color-rule)"
-                stroke-width={scaleX()}
+                stroke-width={1}
                 pointer-events="none"
                 aria-hidden="true"
               />
@@ -439,7 +433,6 @@ function ExpandableBar(props: {
             font-size="13"
             font-weight="600"
             fill="var(--color-ink)"
-            transform={`translate(${parentStartX() + LABEL_PADDING}, 0) scale(${scaleX()}, 1) translate(${-(parentStartX() + LABEL_PADDING)}, 0)`}
             style={{ "pointer-events": "none" }}
             aria-hidden="true"
           >
@@ -458,7 +451,7 @@ function ExpandableBar(props: {
               const clipId = `clip-seg-${seg.id}`;
               const isHighlighted = () => props.highlightedPeriodId === seg.id;
               const showLabel = () =>
-                effectiveRung() === 3 || segWidth / scaleX() >= MIN_LABEL_PX;
+                effectiveRung() === 3 || segWidth() >= MIN_LABEL_PX;
               // Flagged overlap anomalies read as deliberately marked, not a
               // render bug: a dashed top edge + an a11y suffix conveying it.
               const segA11y = seg.anomaly
@@ -511,18 +504,18 @@ function ExpandableBar(props: {
                   <defs>
                     <clipPath id={clipId}>
                       <rect
-                        x={segX}
+                        x={segX()}
                         y={segY}
-                        width={segWidth}
+                        width={segWidth()}
                         height={BLOCK_HEIGHT}
                       />
                     </clipPath>
                   </defs>
                   <rect
-                    x={segX}
+                    x={segX()}
                     y={segY}
                     height={BLOCK_HEIGHT}
-                    width={segWidth}
+                    width={segWidth()}
                     fill={segColors.tint}
                     stroke={isHighlighted() ? ACCENT_COLOR : segColors.ink}
                     stroke-width={isHighlighted() ? 2 : 1}
@@ -535,8 +528,8 @@ function ExpandableBar(props: {
                   </rect>
                   <Show when={seg.anomaly}>
                     <line
-                      x1={segX}
-                      x2={segX + segWidth}
+                      x1={segX()}
+                      x2={segX() + segWidth()}
                       y1={segY}
                       y2={segY}
                       stroke="var(--color-rule)"
@@ -549,14 +542,13 @@ function ExpandableBar(props: {
                   <Show when={showLabel()}>
                     <g clip-path={`url(#${clipId})`} class="lod-fade-in">
                       <text
-                        x={segX + LABEL_PADDING}
+                        x={segX() + LABEL_PADDING}
                         y={segY + BLOCK_HEIGHT / 2}
                         dominant-baseline="middle"
                         font-family="var(--font-sans)"
                         font-size="13"
                         font-weight="500"
                         fill={segColors.ink}
-                        transform={`translate(${segX + LABEL_PADDING}, 0) scale(${scaleX()}, 1) translate(${-(segX + LABEL_PADDING)}, 0)`}
                         style={{
                           "pointer-events": "none",
                           "letter-spacing": "0.005em",
@@ -595,7 +587,6 @@ function ExpandableBar(props: {
             font-style="italic"
             font-size="13"
             fill="var(--color-ink-soft)"
-            transform={`translate(${parentStartX() + LABEL_PADDING}, 0) scale(${scaleX()}, 1) translate(${-(parentStartX() + LABEL_PADDING)}, 0)`}
             style={{ "pointer-events": "none" }}
           >
             {eventName(props.item)}

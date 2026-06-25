@@ -3,9 +3,13 @@ import {
   createResource,
   createSignal,
   createMemo,
+  createEffect,
+  on,
   Show,
   onCleanup,
 } from "solid-js";
+import { zoomIdentity, type ZoomTransform } from "d3-zoom";
+import { createZoom } from "../lib/create-zoom";
 import { TimelineSVG } from "../components/timeline-svg";
 import {
   TimelineContent,
@@ -31,17 +35,13 @@ export const Route = createFileRoute("/")({
   }),
 });
 
+// Notional width of the ViewportSlider's coordinate space. The SVG itself now
+// renders at the container's on-screen width; the slider keeps this fixed space
+// and index.tsx converts transform ↔ (viewX, viewWidth) at the boundary.
 const TOTAL_WIDTH = MIN_TIMELINE_WIDTH;
 // ~28× max zoom (2000 / 70) so the LOD-3 rung (every pope labelled) is actually
 // reachable on screen. See docs/plans/parent-child-semantic-zoom.md §5.1.
-const MIN_VIEW_WIDTH = 70;
-const ZOOM_FACTOR = 1.1;
-
-function clampView(x: number, w: number): [number, number] {
-  const cw = Math.max(MIN_VIEW_WIDTH, Math.min(w, TOTAL_WIDTH));
-  const cx = Math.max(0, Math.min(x, TOTAL_WIDTH - cw));
-  return [cx, cw];
-}
+const MAX_ZOOM = TOTAL_WIDTH / 70;
 
 function Home() {
   const [data] = createResource(() => getGlobalData());
@@ -50,8 +50,7 @@ function Home() {
   const [highlightedPeriodId, setHighlightedPeriodId] = createSignal<
     string | null
   >(null);
-  const [viewX, setViewX] = createSignal(0);
-  const [viewWidth, setViewWidth] = createSignal(TOTAL_WIDTH);
+  const [transform, setTransform] = createSignal<ZoomTransform>(zoomIdentity);
   const [containerWidth, setContainerWidth] = createSignal(TOTAL_WIDTH);
   // Per-parent manual expansion override. Sparse: only non-"auto" entries are
   // stored. Local state — resets on reload, like zoom/pan; not in the URL.
@@ -65,10 +64,7 @@ function Home() {
       return next;
     });
 
-  let svgContainerRef!: HTMLDivElement;
-
   const attachResizeObserver = (el: HTMLDivElement) => {
-    svgContainerRef = el;
     setContainerWidth(el.clientWidth || TOTAL_WIDTH);
     const ro = new ResizeObserver((entries) => {
       const w = entries[0]?.contentRect.width;
@@ -78,25 +74,39 @@ function Home() {
     onCleanup(() => ro.disconnect());
   };
 
-  const handleViewChange = (x: number, w: number) => {
-    const [cx, cw] = clampView(x, w);
-    setViewX(cx);
-    setViewWidth(cw);
+  // d3-zoom binding. Attached when the <svg> mounts (after data loads). The Solid
+  // `transform` signal is the single source of truth; programmatic moves go
+  // through `zoom.zoomTo`, which re-fires "zoom" and updates the signal.
+  let zoom: ReturnType<typeof createZoom> | undefined;
+
+  const attachZoom = (height: number) => (el: SVGSVGElement) => {
+    zoom = createZoom(el, {
+      setTransform,
+      scaleExtent: () => [1, MAX_ZOOM],
+      extent: () => [
+        [0, 0],
+        [containerWidth(), height],
+      ],
+    });
+    // .extent()/.translateExtent() capture values eagerly, so re-clamp on resize.
+    createEffect(on(containerWidth, () => zoom!.reconfigure(), { defer: true }));
   };
 
-  const handleWheel = (e: WheelEvent) => {
-    if (!(e.ctrlKey || e.metaKey)) return;
-    e.preventDefault();
-    const rect = svgContainerRef.getBoundingClientRect();
-    const cursorRatio = (e.clientX - rect.left) / rect.width;
-    const cursorSvgX = viewX() + cursorRatio * viewWidth();
-
-    const factor = e.deltaY > 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR;
-    const newW = viewWidth() * factor;
-    const newX = cursorSvgX - cursorRatio * newW;
-    const [cx, cw] = clampView(newX, newW);
-    setViewX(cx);
-    setViewWidth(cw);
+  // Slider adapters: convert d3 transform ↔ the slider's notional 2000px space.
+  const sliderView = createMemo(() => {
+    const t = transform();
+    const cw = containerWidth();
+    return {
+      viewX: (-t.x / (t.k * cw)) * TOTAL_WIDTH,
+      viewWidth: TOTAL_WIDTH / t.k,
+    };
+  });
+  const handleViewChange = (viewX: number, viewWidth: number) => {
+    const cw = containerWidth();
+    const k = TOTAL_WIDTH / viewWidth;
+    zoom?.zoomTo(
+      zoomIdentity.translate(-(viewX / TOTAL_WIDTH) * k * cw, 0).scale(k),
+    );
   };
 
   const eventsById = createMemo<Map<string, EventNode>>(
@@ -181,11 +191,11 @@ function Home() {
               <div class="w-full">
                 <div class="relative">
                   <SectionLabelOverlay sections={sections} />
-                  <div ref={attachResizeObserver} onWheel={handleWheel}>
+                  <div ref={attachResizeObserver}>
                     <TimelineSVG
+                      ref={attachZoom(height)}
                       height={height}
-                      viewX={viewX()}
-                      viewWidth={viewWidth()}
+                      containerWidth={containerWidth()}
                       title="Global Historical Periods Timeline"
                       description="Interactive timeline showing historical periods across Europe, Asia, Africa, North America, and South America. Use Tab to navigate between periods."
                     >
@@ -193,9 +203,9 @@ function Home() {
                         max={plainDateToDate(data().max)}
                         min={plainDateToDate(data().min)}
                         sections={sections}
-                        width={TOTAL_WIDTH}
+                        containerWidth={containerWidth()}
                         height={height}
-                        textScaleX={viewWidth() / containerWidth()}
+                        transform={transform()}
                         onItemClick={handleItemClick}
                         onSelectId={(id) =>
                           navigate({ to: "/", search: { period: id } })
@@ -208,8 +218,8 @@ function Home() {
                   </div>
                 </div>
                 <ViewportSlider
-                  viewX={viewX()}
-                  viewWidth={viewWidth()}
+                  viewX={sliderView().viewX}
+                  viewWidth={sliderView().viewWidth}
                   totalWidth={TOTAL_WIDTH}
                   onViewChange={handleViewChange}
                 />

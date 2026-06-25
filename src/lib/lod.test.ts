@@ -98,19 +98,15 @@ describe("selectLod — stepping down", () => {
 
 describe("MIN_LABEL_PX gate", () => {
   // A segment shows its own label only when its on-screen width ≥ MIN_LABEL_PX.
-  const showsLabel = (segWidthSvg: number, textScaleX: number) =>
-    segWidthSvg / textScaleX >= MIN_LABEL_PX;
+  // With semantic zoom the scale is 1:1 on screen, so segWidth is already px.
+  const showsLabel = (segWidthPx: number) => segWidthPx >= MIN_LABEL_PX;
 
   it("hides the label just below the boundary", () => {
-    const textScaleX = 2;
-    const svgWidth = (MIN_LABEL_PX - 0.01) * textScaleX;
-    expect(showsLabel(svgWidth, textScaleX)).toBe(false);
+    expect(showsLabel(MIN_LABEL_PX - 0.01)).toBe(false);
   });
 
   it("shows the label exactly at the boundary", () => {
-    const textScaleX = 2;
-    const svgWidth = MIN_LABEL_PX * textScaleX;
-    expect(showsLabel(svgWidth, textScaleX)).toBe(true);
+    expect(showsLabel(MIN_LABEL_PX)).toBe(true);
   });
 });
 

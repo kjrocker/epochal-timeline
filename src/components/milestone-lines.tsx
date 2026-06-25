@@ -14,7 +14,6 @@ interface MilestoneLinesProps {
   stroke?: string;
   strokeWidth?: number;
   dashed?: boolean;
-  textScaleX?: number;
 }
 
 const milestoneDate = (m: DatedEvent): Date =>
@@ -68,7 +67,6 @@ export function MilestoneLines(props: MilestoneLinesProps) {
               fill={stroke()}
               text-anchor="start"
               dominant-baseline="hanging"
-              transform={`translate(${mx() + 4}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(mx() + 4)}, 0)`}
             >
               {eventName(milestone)}
             </text>

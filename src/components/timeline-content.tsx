@@ -1,5 +1,6 @@
 import { scaleUtc } from "d3-scale";
-import { For, Show } from "solid-js";
+import { For, Show, createMemo } from "solid-js";
+import type { ZoomTransform } from "d3-zoom";
 import { TIMELINE_PADDING } from "./constants";
 import { TimeAxis, AXIS_TOTAL_HEIGHT } from "./time-axis";
 import {
@@ -15,9 +16,9 @@ interface TimelineProps {
   max: Date;
   min: Date;
   sections: BarSection[];
-  width: number;
+  containerWidth: number;
   height: number;
-  textScaleX?: number;
+  transform: ZoomTransform;
   onItemClick?: (period: EventNode) => void;
   onSelectId?: (id: string) => void;
   highlightedPeriodId?: string | null;
@@ -45,11 +46,15 @@ export const MIN_TIMELINE_WIDTH = 2000;
  * TimelineContent - Renders the content inside the timeline SVG
  */
 export function TimelineContent(props: TimelineProps) {
-  const x = scaleUtc(
-    [props.min, props.max],
-    [TIMELINE_PADDING, props.width - TIMELINE_PADDING],
+  // Base (unzoomed) scale maps the full domain to the on-screen container width;
+  // d3-zoom's transform rescales it horizontally. Reactive to container resize.
+  const baseX = createMemo(() =>
+    scaleUtc(
+      [props.min, props.max],
+      [TIMELINE_PADDING, props.containerWidth - TIMELINE_PADDING],
+    ),
   );
-  const scaleX = () => props.textScaleX ?? 1;
+  const zx = createMemo(() => props.transform.rescaleX(baseX()));
   return (
     <g>
       {/* Paper-grain texture filter */}
@@ -75,7 +80,7 @@ export function TimelineContent(props: TimelineProps) {
       <rect
         x={0}
         y={0}
-        width={props.width}
+        width={props.containerWidth}
         height={props.height}
         fill="var(--color-bone)"
       />
@@ -84,7 +89,7 @@ export function TimelineContent(props: TimelineProps) {
       <rect
         x={0}
         y={0}
-        width={props.width}
+        width={props.containerWidth}
         height={props.height}
         fill="var(--color-ink)"
         filter="url(#paper-grain)"
@@ -92,19 +97,18 @@ export function TimelineContent(props: TimelineProps) {
       />
 
       {/* Time axis at top */}
-      <TimeAxis x={x} y={0} width={props.width} position="top" textScaleX={scaleX()} />
+      <TimeAxis x={zx()} y={0} width={props.containerWidth} position="top" />
 
       {/* Global milestone lines spanning all sections (rendered first so bars paint on top) */}
       <Show when={props.globalMilestones && props.globalMilestones.length > 0}>
         <MilestoneLines
-          x={x}
+          x={zx()}
           milestones={props.globalMilestones!}
           y1={AXIS_TOTAL_HEIGHT}
           y2={props.height - AXIS_TOTAL_HEIGHT}
           stroke="var(--color-ink)"
           strokeWidth={1.25}
           dashed={false}
-          textScaleX={scaleX()}
         />
       </Show>
 
@@ -117,7 +121,7 @@ export function TimelineContent(props: TimelineProps) {
           }, AXIS_TOTAL_HEIGHT);
           return (
             <BarSectionRenderer
-              x={x}
+              x={zx()}
               index={idx()}
               label={section.label}
               data={section.data}
@@ -127,7 +131,6 @@ export function TimelineContent(props: TimelineProps) {
               onSelectId={props.onSelectId}
               highlightedPeriodId={props.highlightedPeriodId}
               milestones={section.milestones}
-              textScaleX={scaleX()}
               overrides={props.overrides}
             />
           );
@@ -136,11 +139,10 @@ export function TimelineContent(props: TimelineProps) {
 
       {/* Time axis at bottom */}
       <TimeAxis
-        x={x}
+        x={zx()}
         y={props.height - AXIS_TOTAL_HEIGHT}
-        width={props.width}
+        width={props.containerWidth}
         position="bottom"
-        textScaleX={scaleX()}
       />
     </g>
   );

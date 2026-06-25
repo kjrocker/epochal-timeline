@@ -58,9 +58,10 @@ export const ACCENT_COLOR = "#8E3F3F";
 // labels, 3 = every segment labelled.
 //
 // `individual` is tuned down from a nominal 60 so the top rung is reachable at
-// the new ~28× max zoom: the verified median pope is ≈2.79 SVG px, which on a
-// ~1280px container tops out near 50 on-screen px at MIN_VIEW_WIDTH. 45 leaves
-// LOD 3 a little headroom before max zoom. Most likely value to re-tune by eye.
+// the ~28× max zoom (MAX_ZOOM in routes/index.tsx): the verified median pope is
+// ≈2.79 px wide at zoom 1, which on a ~1280px container tops out near 50
+// on-screen px at full zoom. 45 leaves LOD 3 a little headroom before max zoom.
+// Most likely value to re-tune by eye.
 export const LOD_BREAKPOINTS = { subdivide: 3, represent: 8, individual: 45 };
 
 // Hysteresis: once on a rung, only step down when the median drops below that

@@ -18,6 +18,8 @@
     "@types/ramda": "^0.31.1",
     "d3-scale": "^4.0.2",
     "d3-scale-chromatic": "^3.1.0",
+    "d3-selection": "^3.0.0",
+    "d3-zoom": "^3.0.0",
     "epochal": "2.0.0",
     "marked": "^18.0.2",
     "postcss": "^8.5.6",
@@ -30,6 +32,8 @@
   "devDependencies": {
     "@types/d3-scale": "^4.0.9",
     "@types/d3-scale-chromatic": "^3.1.0",
+    "@types/d3-selection": "^3.0.11",
+    "@types/d3-zoom": "^3.0.8",
     "solid-devtools": "^0.34.3",
     "typescript": "^6.0.3",
     "vite": "^7.1.10",
