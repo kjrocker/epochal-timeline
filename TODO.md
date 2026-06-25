@@ -1,1 +1,0 @@
-- [x] Timeline scrolls to top when item selected, which is jarring.
