@@ -22,7 +22,11 @@ pnpm test             # Run tests with Vitest (TZ=UTC)
 
 Acts as the "backend" for the application, handling all data loading and non-visualization-related transformations. See `src/data/CLAUDE.md` for detailed documentation.
 
-Loads static data from CSV files at build time, validates with Zod schemas, converts date strings to date ranges using `epochal`, and provides aggregated data through `getData()`, `getPeople()`, and `getEvents()` functions.
+Loads the bundled timeline export at build time, validates with Zod schemas, parses date strings to half-open `Temporal.PlainDate` ranges, packs events into non-overlapping rows, and materializes expandable parent→child bands. Aggregated through `getGlobalData()` (plus the legacy `getData()` / `getPeople()` / `getEvents()` helpers).
+
+### Expandable bands + semantic zoom
+
+Layer-0 parents with ≥3 child reigns (e.g. The Papacy) render as **expandable bands** that reveal detail across a 4-rung level-of-detail (LOD) ladder as you zoom. Overlap resolution and child materialization happen in the data layer (`src/data/CLAUDE.md`); the LOD rung logic is in `src/lib/lod.ts`; the visual language is documented in `docs/STYLE_GUIDE.md` §6.5.
 
 ### Dependencies
 

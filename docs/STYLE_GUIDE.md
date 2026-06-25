@@ -203,6 +203,100 @@ Defined inline in `src/components/timeline-content.tsx` as `<defs>`. It stays cr
 
 ---
 
+## 6.5 Expandable bands (semantic zoom)
+
+A layer-0 parent with ≥3 child reigns (e.g. **The Papacy**, 258 popes) is not a
+single bar — it's an **expandable band** that reveals more detail as you zoom in.
+The reveal is *semantic*, not just bigger: each rung shows a different
+representation, never simply a scaled copy. Rendered in `ExpandableBar` inside
+`src/components/timeline-bar-section.tsx`; the rung logic lives in
+`src/lib/lod.ts`; the constants in `src/components/constants.ts`.
+
+Children share the parent's row band — `expandBandRows` (data layer) reserves
+`childRowCount + 1` contiguous rows so the band height is stable at every rung.
+A parent with **fewer than 3** children (`MIN_CHILDREN_TO_SUBDIVIDE`) degrades to
+a plain bar; the band machinery never engages.
+
+### The LOD ladder
+
+Four discrete rungs, chosen by the band's **median on-screen segment width**
+(`medianSegPx`) — median, not mean, so a few outlier-long reigns don't skew it.
+
+| Rung | Name | Median seg width | What's drawn |
+| --- | --- | --- | --- |
+| **0** | Collapsed | `< 3px` | One plain parent bar (today's default) |
+| **1** | Density comb | `≥ 3px` | Zebra cells + boundary dividers + count badge |
+| **2** | Representative | `≥ 8px` | Individual clickable segments; labels only where they fit |
+| **3** | Individual | `≥ 45px` | Every segment labelled |
+
+The breakpoints are `LOD_BREAKPOINTS = { subdivide: 3, represent: 8, individual:
+45 }`. `individual` is tuned down from a nominal 60 so LOD 3 is actually reachable
+at the ~28× max zoom (`MIN_VIEW_WIDTH = 70`) — the most likely value to re-tune by
+eye.
+
+**Hysteresis.** Stepping *up* uses the enter threshold; stepping *down* only fires
+below `threshold × (1 − LOD_HYSTERESIS)` (`LOD_HYSTERESIS = 0.25`). The dead-band
+kills flicker when a zoom hovers on a boundary. Each band carries one rung signal
+(not one per segment).
+
+**Per-segment label gate.** Even within a rung, a segment shows its own label only
+when its own on-screen width `≥ MIN_LABEL_PX` (44px) — except LOD 3, where all are
+labelled. Wider ≈ longer reign ≈ more important, so labels reveal in importance
+order.
+
+### Rung visuals
+
+- **Zebra striping (LOD 1).** Alternating per-segment cells in the parent tint,
+  `mix-blend-mode: multiply` at `0.16` / `0.34` opacity — the same multiply-band
+  trick as the alternating section rhythm, so it reads through the paper grain.
+- **Boundary dividers (LOD 1).** A 1px `--color-rule` hairline at each reign's
+  start. The stroke is counter-scaled (`stroke-width = textScaleX`) to stay ~1px
+  on screen regardless of horizontal zoom.
+- **Count badge (LOD 1).** Fraunces 600, `--color-ink`, riding above the band:
+  `The Papacy · 258`. Parent name + segment count, the band's identity while
+  individual reigns are still too thin to label.
+- **Parent bracket (LOD 2–3).** A thin 1px `--color-rule` top rule spanning the
+  parent's range, with the parent name in **Fraunces italic** `--color-ink-soft`
+  just above-left — echoes the `section-label-overlay` treatment. As segments take
+  over the band, the parent's identity migrates up to this bracket.
+- **Segments (LOD 2+).** Each is a standard bar (`rx/ry = 2`, `type-*-ink` stroke
+  at `0.35` opacity, Inter 500 label) — the §4 Bar pattern, one per child. Selected
+  segment gets the `--color-accent` 2px stroke like any other bar.
+
+### Anomaly flagging (LOD 1+)
+
+When two reigns overlap by more than the auto-resolve threshold, the conflict is
+**not** silently trimmed (see `src/data/CLAUDE.md`) — the later segment spills onto
+a second row and is marked with a **dashed `--color-rule` top edge**
+(`stroke-dasharray="4 2"`, non-scaling). The dashes read as a *deliberate flag*
+(this data conflicts), not a render bug. A11y labels carry an `(overlap anomaly)`
+suffix.
+
+### Motion
+
+Rung transitions are an **opacity-only cross-fade** via the `lod-fade-in` keyframe
+— geometry is continuous across rungs (a segment at child-row `seg.row` always
+sits at `item.row + seg.row`), so nothing slides, it only fades. As everywhere
+else, this collapses under `prefers-reduced-motion` via the **single global rule** —
+**don't** add a component-level guard (§5).
+
+### Manual override
+
+A band's rung can be pinned independent of zoom, per parent
+(`OverrideMode` in `src/lib/lod.ts`):
+
+| Mode | Behavior |
+| --- | --- |
+| `auto` (default) | Follows the zoom-driven hysteresis ladder |
+| `forced-open` | Never collapses (pinned ≥ LOD 1) but keeps climbing with zoom, so labels still reveal only where they fit |
+| `forced-collapsed` | Pinned to LOD 0 (plain bar) regardless of zoom |
+
+Keyboard: a subdivided band is a **single tab stop** with a roving tabindex —
+arrow keys (and Home/End) walk the segments in chronological order, Enter/Space
+selects. Scales to 258 children without 258 tab stops.
+
+---
+
 ## 7. Dos & don'ts
 
 **Do**
@@ -231,7 +325,8 @@ Defined inline in `src/components/timeline-content.tsx` as `<defs>`. It stays cr
 | `index.html` | Fraunces + Inter `<link>` tags |
 | `src/components/constants.ts` | Geometry constants, `TYPE_COLORS`, `typeColor()`, `ACCENT_COLOR` |
 | `src/components/timeline-content.tsx` | Canvas rect + paper-grain filter definition |
-| `src/components/timeline-bar-section.tsx` | Bar rendering, alternating band, highlight logic |
+| `src/components/timeline-bar-section.tsx` | Bar rendering, alternating band, highlight logic, `ExpandableBar` (LOD ladder) |
+| `src/lib/lod.ts` | LOD rung selection (`selectLod` hysteresis), `applyOverride`, `OverrideMode` |
 | `src/components/timeline-bar-section.module.css` | Bar hover/focus, beacon ring |
 | `src/components/section-label-overlay.tsx` | HTML overlay for Fraunces section labels |
 | `src/components/time-axis.tsx` | Small-caps year labels, warm rules |

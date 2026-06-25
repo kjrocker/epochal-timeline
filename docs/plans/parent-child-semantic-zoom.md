@@ -13,8 +13,8 @@ session with its own acceptance criteria.
 | **1 — Overlap resolution (data only)** | ✅ **Done** | Committed; no rendering touched. |
 | **2 — Render fully-expanded band (LOD 3, dev-flagged)** | ✅ **Done** | Committed; `EXPANDABLE_BARS` on. |
 | **3 — LOD ladder + transitions (+ zoom bump)** | ✅ **Done** | Committed `316fa03`. Absorbed the old "Phase 4 — Deeper zoom": the bump (`MIN_VIEW_WIDTH 200→70`) landed here. |
-| **4 — Manual override + a11y** | 🔄 In progress | This session. Was Phase 5. Override (auto/forced-open/forced-collapsed), roving tabindex, anomaly dashed edge. |
-| 5 — Generalize & document | ◻ | Was Phase 6. |
+| **4 — Manual override + a11y** | ✅ **Done** | Committed `51fe11d`. Was Phase 5. Override (auto/forced-open/forced-collapsed), roving tabindex, anomaly dashed edge. |
+| **5 — Generalize & document** | ✅ **Done** | Was Phase 6. The "generalize" half was already enforced in code (`MIN_CHILDREN_TO_SUBDIVIDE = 3` → graceful degrade). This phase added `src/data/CLAUDE.md`, STYLE_GUIDE §6.5, and recorded the deferred live-`strategy` URL param. |
 
 **What Phase 1 landed (already on disk — do not rebuild):**
 
@@ -679,9 +679,14 @@ Each phase is independently shippable and testable.
   *Done when:* a parent can be pinned open/closed independent of zoom; keyboard nav scales to 258
   children; anomalies are visibly flagged.
 
-- **Phase 5 — Generalize & document.** *(was Phase 6)*
-  Confirm the engine works for Classical Japan / Islamic Golden Age (degrade for <3 children); update
-  `docs/STYLE_GUIDE.md` (new patterns) and `src/data/CLAUDE.md`; consider the live-strategy URL param.
+- **Phase 5 — Generalize & document.** ✅ **Done.** *(was Phase 6)*
+  The engine already degrades for <3 children (`MIN_CHILDREN_TO_SUBDIVIDE = 3`, enforced in
+  `timeline-bar-section.tsx`), so Classical Japan / Islamic Golden Age fall back to plain bars with no
+  extra work. This phase was documentation + verification: created `src/data/CLAUDE.md` (resolved the
+  dangling root reference), added `docs/STYLE_GUIDE.md` §6.5 (expandable-band / LOD / zebra / bracket /
+  anomaly / override patterns), and recorded the **deferred** live-`strategy` URL param (§9.7) as a
+  build-time config with the future threading path documented. Verified via the Vitest suite + clean
+  `pnpm run build`.
 
 ---
 
