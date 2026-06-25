@@ -29,13 +29,3 @@ export const OVERLAP_RESOLUTION: OverlapResolutionConfig = {
   strategy: "midpoint",
   maxAutoResolveYears: 2,
 };
-
-/**
- * Dev flag for Phase 2 of the parent-child semantic-zoom reveal: when true,
- * expandable parents (e.g. The Papacy) render their children as individual
- * clickable segments filling the parent's band instead of a single bar.
- *
- * Temporary scaffold — Phase 3 (the LOD ladder) deletes this constant and the
- * always-on behavior it gates. See docs/plans/parent-child-semantic-zoom.md.
- */
-export const EXPANDABLE_BARS = true;

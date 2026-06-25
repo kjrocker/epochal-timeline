@@ -5,7 +5,6 @@ import { getMaxDate, getMinDate } from "./util";
 import { uniqBy } from "ramda";
 import { assignRows } from "./assign-rows";
 import { materializeChildren } from "./expandable";
-import { EXPANDABLE_BARS } from "./config";
 import type { BarItem } from "../components/timeline-bar-section";
 
 export { loadExport, eventName, isDated } from "./timelines";
@@ -85,23 +84,18 @@ export function getGlobalData(): {
     // Treat null/non-"milestone" types as periods, matching prior behavior.
     const periods = dated.filter((e) => e.type !== "milestone");
     const milestones = dated.filter((e) => e.type === "milestone");
-    const [periods_with_rows, base_row_count] = assignRows(periods);
+    const [periods_with_rows] = assignRows(periods);
 
-    let periods_final: BarItem[] = periods_with_rows;
-    let row_count = base_row_count;
-
-    if (EXPANDABLE_BARS) {
-      // Attach materialized children to layer-0 parents that have any, then
-      // re-number rows so each parent's band gets `childRowCount + 1` rows.
-      const with_expansion: BarItem[] = periods_with_rows.map((p) => {
-        if (p.layer === 0 && p.children.length > 0) {
-          const expansion = materializeChildren(p, events);
-          if (expansion.segments.length > 0) return { ...p, expansion };
-        }
-        return p;
-      });
-      [periods_final, row_count] = expandBandRows(with_expansion);
-    }
+    // Attach materialized children to layer-0 parents that have any, then
+    // re-number rows so each parent's band gets `childRowCount + 1` rows.
+    const with_expansion: BarItem[] = periods_with_rows.map((p) => {
+      if (p.layer === 0 && p.children.length > 0) {
+        const expansion = materializeChildren(p, events);
+        if (expansion.segments.length > 0) return { ...p, expansion };
+      }
+      return p;
+    });
+    const [periods_final, row_count] = expandBandRows(with_expansion);
 
     renders.push({
       id: t.id,

@@ -1,19 +1,21 @@
 import { ScaleTime } from "d3-scale";
-import { For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import {
   ACCENT_COLOR,
   BAR_GAP,
   BLOCK_HEIGHT,
   LABEL_PADDING,
+  MIN_CHILDREN_TO_SUBDIVIDE,
+  MIN_LABEL_PX,
   SECTION_HEADER_PADDING,
   typeColor,
 } from "./constants";
 import { MilestoneLines } from "./milestone-lines";
 import styles from "./timeline-bar-section.module.css";
 import { eventName, type DatedEvent } from "../data";
-import { EXPANDABLE_BARS } from "../data/config";
 import type { MaterializedChildren } from "../data/expandable";
 import { plainDateToDate } from "../lib/plain-date-to-date";
+import { median, selectLod, type Lod } from "../lib/lod";
 
 export type BarItem = DatedEvent & {
   row: number;
@@ -100,7 +102,14 @@ export const BarSectionRenderer = (props: {
 
       <For each={props.data}>
         {(item) => {
-          if (EXPANDABLE_BARS && item.expansion) {
+          // A parent with enough children subdivides into the LOD ladder; a
+          // 1-child parent (or none) falls back to a plain bar. The fallback's
+          // expansion reserved no extra rows (childRowCount === 0), so layout
+          // is unaffected either way.
+          if (
+            item.expansion &&
+            item.expansion.segments.length >= MIN_CHILDREN_TO_SUBDIVIDE
+          ) {
             return (
               <ExpandableBar
                 x={props.x}
@@ -108,114 +117,21 @@ export const BarSectionRenderer = (props: {
                 startHeight={props.startHeight}
                 textScaleX={props.textScaleX}
                 highlightedPeriodId={props.highlightedPeriodId}
+                onItemClick={props.onItemClick}
                 onSelectId={props.onSelectId}
               />
             );
           }
 
-          const startDate = () => plainDateToDate(item.date_range.lower);
-          const endDate = () => plainDateToDate(item.date_range.upper);
-          const barX = () => props.x(startDate());
-          const barY = () => getItemStartY(item.row, props.startHeight);
-          const barWidth = () => props.x(endDate()) - props.x(startDate());
-          const clipId = () => `clip-${item.id}`;
-          const colors = () => typeColor([item.type ?? ""]);
-          const a11yLabel = () =>
-            `${eventName(item)}, from ${formatDateForA11y(startDate())} to ${formatDateForA11y(endDate())}`;
-
-          const isHighlighted = () => props.highlightedPeriodId === item.id;
-
-          const handleClick = () => {
-            props.onItemClick?.(item);
-          };
-          const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              props.onItemClick?.(item);
-            }
-          };
-
           return (
-            <g
-              role="listitem"
-              tabindex="0"
-              aria-label={a11yLabel()}
-              class={`focus:outline-none cursor-pointer ${styles.bar}`}
-              onClick={handleClick}
-              onKeyDown={handleKeyDown}
-            >
-              <defs>
-                <clipPath id={clipId()}>
-                  <rect
-                    x={barX()}
-                    y={barY()}
-                    width={barWidth()}
-                    height={BLOCK_HEIGHT}
-                  />
-                </clipPath>
-              </defs>
-              {/* Main fill */}
-              <rect
-                x={barX()}
-                y={barY()}
-                height={BLOCK_HEIGHT}
-                width={barWidth()}
-                fill={colors().tint}
-                stroke={isHighlighted() ? ACCENT_COLOR : colors().ink}
-                stroke-width={isHighlighted() ? 2 : 1}
-                stroke-opacity={isHighlighted() ? 1 : 0.35}
-                rx={2}
-                ry={2}
-                class={styles.timelineBar}
-              >
-                <title>{eventName(item)}</title>
-              </rect>
-              {/* Inner shadow — one-sided, top edge, gives a pressed-into-paper feel */}
-              <rect
-                x={barX() + 1}
-                y={barY() + 1}
-                height={2}
-                width={Math.max(0, barWidth() - 2)}
-                fill={colors().ink}
-                opacity={0.08}
-                pointer-events="none"
-                aria-hidden="true"
-              />
-              <Show when={isHighlighted()}>
-                <rect
-                  x={barX()}
-                  y={barY()}
-                  height={BLOCK_HEIGHT}
-                  width={barWidth()}
-                  rx={2}
-                  ry={2}
-                  fill="none"
-                  stroke={ACCENT_COLOR}
-                  stroke-width={3}
-                  pointer-events="none"
-                  class={styles.beaconRing}
-                />
-              </Show>
-              <g clip-path={`url(#${clipId()})`}>
-                <text
-                  x={barX() + LABEL_PADDING}
-                  y={barY() + BLOCK_HEIGHT / 2}
-                  dominant-baseline="middle"
-                  font-family="var(--font-sans)"
-                  font-size="13"
-                  font-weight="500"
-                  fill={colors().ink}
-                  transform={`translate(${barX() + LABEL_PADDING}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(barX() + LABEL_PADDING)}, 0)`}
-                  style={{
-                    "pointer-events": "none",
-                    "letter-spacing": "0.005em",
-                  }}
-                  aria-hidden="true"
-                >
-                  {eventName(item)}
-                </text>
-              </g>
-            </g>
+            <PlainBar
+              x={props.x}
+              item={item}
+              startHeight={props.startHeight}
+              textScaleX={props.textScaleX}
+              highlightedPeriodId={props.highlightedPeriodId}
+              onItemClick={props.onItemClick}
+            />
           );
         }}
       </For>
@@ -224,11 +140,136 @@ export const BarSectionRenderer = (props: {
 };
 
 /**
- * Renders an expandable parent's children as individual clickable segments
- * filling the parent's reserved band (LOD 3 — always all segments, no
- * zoom-dependent rungs). Gated by `EXPANDABLE_BARS`; Phase 3 layers the LOD
- * ladder on top. Geometry reuses the uniform-row `getItemStartY`: a segment on
- * child-row `seg.row` sits at `item.row + seg.row`.
+ * A single solid period bar with its label — the canonical timeline bar. Used
+ * both for ordinary (non-expandable) periods and as the collapsed (LOD-0) state
+ * of an `ExpandableBar`, so "collapsed" is byte-for-byte today's single bar.
+ */
+function PlainBar(props: {
+  x: ScaleTime<number, number, never>;
+  item: BarItem;
+  startHeight: number;
+  textScaleX?: number;
+  highlightedPeriodId?: string | null;
+  onItemClick?: (period: BarItem) => void;
+}) {
+  const startDate = () => plainDateToDate(props.item.date_range.lower);
+  const endDate = () => plainDateToDate(props.item.date_range.upper);
+  const barX = () => props.x(startDate());
+  const barY = () => getItemStartY(props.item.row, props.startHeight);
+  const barWidth = () => props.x(endDate()) - props.x(startDate());
+  const clipId = () => `clip-${props.item.id}`;
+  const colors = () => typeColor([props.item.type ?? ""]);
+  const a11yLabel = () =>
+    `${eventName(props.item)}, from ${formatDateForA11y(startDate())} to ${formatDateForA11y(endDate())}`;
+
+  const isHighlighted = () => props.highlightedPeriodId === props.item.id;
+
+  const handleClick = () => {
+    props.onItemClick?.(props.item);
+  };
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      props.onItemClick?.(props.item);
+    }
+  };
+
+  return (
+    <g
+      role="listitem"
+      tabindex="0"
+      aria-label={a11yLabel()}
+      class={`focus:outline-none cursor-pointer ${styles.bar}`}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+    >
+      <defs>
+        <clipPath id={clipId()}>
+          <rect x={barX()} y={barY()} width={barWidth()} height={BLOCK_HEIGHT} />
+        </clipPath>
+      </defs>
+      {/* Main fill */}
+      <rect
+        x={barX()}
+        y={barY()}
+        height={BLOCK_HEIGHT}
+        width={barWidth()}
+        fill={colors().tint}
+        stroke={isHighlighted() ? ACCENT_COLOR : colors().ink}
+        stroke-width={isHighlighted() ? 2 : 1}
+        stroke-opacity={isHighlighted() ? 1 : 0.35}
+        rx={2}
+        ry={2}
+        class={styles.timelineBar}
+      >
+        <title>{eventName(props.item)}</title>
+      </rect>
+      {/* Inner shadow — one-sided, top edge, gives a pressed-into-paper feel */}
+      <rect
+        x={barX() + 1}
+        y={barY() + 1}
+        height={2}
+        width={Math.max(0, barWidth() - 2)}
+        fill={colors().ink}
+        opacity={0.08}
+        pointer-events="none"
+        aria-hidden="true"
+      />
+      <Show when={isHighlighted()}>
+        <rect
+          x={barX()}
+          y={barY()}
+          height={BLOCK_HEIGHT}
+          width={barWidth()}
+          rx={2}
+          ry={2}
+          fill="none"
+          stroke={ACCENT_COLOR}
+          stroke-width={3}
+          pointer-events="none"
+          class={styles.beaconRing}
+        />
+      </Show>
+      <g clip-path={`url(#${clipId()})`}>
+        <text
+          x={barX() + LABEL_PADDING}
+          y={barY() + BLOCK_HEIGHT / 2}
+          dominant-baseline="middle"
+          font-family="var(--font-sans)"
+          font-size="13"
+          font-weight="500"
+          fill={colors().ink}
+          transform={`translate(${barX() + LABEL_PADDING}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(barX() + LABEL_PADDING)}, 0)`}
+          style={{
+            "pointer-events": "none",
+            "letter-spacing": "0.005em",
+          }}
+          aria-hidden="true"
+        >
+          {eventName(props.item)}
+        </text>
+      </g>
+    </g>
+  );
+}
+
+/**
+ * Renders an expandable parent's children as a semantic-zoom band. The on-screen
+ * width of the *median* segment drives a four-rung LOD ladder (anti-flicker via
+ * hysteresis in `selectLod`):
+ *
+ *  - LOD 0 — a single collapsed `PlainBar` (the parent).
+ *  - LOD 1 — backing rect + hairline boundary dividers + zebra fill + a parent
+ *            name / count badge. No per-segment labels.
+ *  - LOD 2 — individual clickable segments; a segment shows its own label only
+ *            when its own on-screen width ≥ MIN_LABEL_PX (wider ≈ longer reign ≈
+ *            higher importance, so labels reveal in importance order). Parent
+ *            name migrates to the bracket.
+ *  - LOD 3 — every segment labelled.
+ *
+ * Geometry is continuous across rungs (only opacity cross-fades, via the
+ * `lod-fade-in` keyframe), and reuses the uniform-row `getItemStartY`: a segment
+ * on child-row `seg.row` sits at `item.row + seg.row`.
  */
 function ExpandableBar(props: {
   x: ScaleTime<number, number, never>;
@@ -236,10 +277,12 @@ function ExpandableBar(props: {
   startHeight: number;
   textScaleX?: number;
   highlightedPeriodId?: string | null;
+  onItemClick?: (period: BarItem) => void;
   onSelectId?: (id: string) => void;
 }) {
   const expansion = () => props.item.expansion!;
   const childRowCount = () => expansion().childRowCount;
+  const scaleX = () => props.textScaleX ?? 1;
 
   const parentStartX = () =>
     props.x(plainDateToDate(props.item.date_range.lower));
@@ -249,102 +292,255 @@ function ExpandableBar(props: {
   const bandHeight = () =>
     (childRowCount() + 1) * BLOCK_HEIGHT + childRowCount() * BAR_GAP;
 
+  // Per-segment SVG widths are static (domain + range fixed), so the band's
+  // median segment width is computed once; only the ÷ textScaleX is reactive.
+  const medianSegWidthSVG = median(
+    expansion().segments.map(
+      (seg) =>
+        props.x(plainDateToDate(seg.date_range.upper)) -
+        props.x(plainDateToDate(seg.date_range.lower)),
+    ),
+  );
+  const medianSegPx = () => medianSegWidthSVG / scaleX();
+
+  // One signal per band (not 258 memos) — the anti-flicker rung, recomputed
+  // from the current rung so the hysteresis dead-band holds.
+  const [rung, setRung] = createSignal<Lod>(0);
+  createEffect(() => {
+    const px = medianSegPx();
+    setRung((r) => selectLod(px, r));
+  });
+
+  const colors = typeColor([props.item.type ?? ""]);
+  const segCount = expansion().segments.length;
+
+  // Each segment's static geometry/labels, derived once.
+  const segments = expansion().segments.map((seg) => {
+    const segX = props.x(plainDateToDate(seg.date_range.lower));
+    const segWidth = props.x(plainDateToDate(seg.date_range.upper)) - segX;
+    const segY = getItemStartY(props.item.row + seg.row, props.startHeight);
+    const label = seg.name ?? "";
+    const a11yLabel = `${label}, from ${formatDateForA11y(
+      plainDateToDate(seg.date_range.lower),
+    )} to ${formatDateForA11y(plainDateToDate(seg.date_range.upper))}`;
+    return { seg, segX, segWidth, segY, label, a11yLabel };
+  });
+
   return (
     <g role="group" aria-label={`${eventName(props.item)} region`}>
-      {/* Subtle backing rect across the parent's own span — keeps the parent
-          legible and shows pre-first / post-last parent-only space. Spans only
+      {/* LOD 0 — collapsed: today's single parent bar. */}
+      <Show when={rung() === 0}>
+        <PlainBar
+          x={props.x}
+          item={props.item}
+          startHeight={props.startHeight}
+          textScaleX={props.textScaleX}
+          highlightedPeriodId={props.highlightedPeriodId}
+          onItemClick={props.onItemClick}
+        />
+      </Show>
+
+      {/* LOD 1+ — subtle backing rect across the parent's own span. Spans only
           the parent range, so sede-vacante gaps between reigns show background. */}
-      <rect
-        x={parentStartX()}
-        y={bandY()}
-        width={Math.max(0, parentEndX() - parentStartX())}
-        height={bandHeight()}
-        fill={typeColor([props.item.type ?? ""]).tint}
-        opacity={0.18}
-        rx={2}
-        ry={2}
-        pointer-events="none"
-        aria-hidden="true"
-      />
-      <For each={expansion().segments}>
-        {(seg) => {
-          const segX = props.x(plainDateToDate(seg.date_range.lower));
-          const segWidth =
-            props.x(plainDateToDate(seg.date_range.upper)) - segX;
-          const segY = getItemStartY(props.item.row + seg.row, props.startHeight);
-          const colors = typeColor([seg.type ?? ""]);
-          const clipId = `clip-seg-${seg.id}`;
-          const isHighlighted = props.highlightedPeriodId === seg.id;
-          const label = seg.name ?? "";
-          const a11yLabel = `${label}, from ${formatDateForA11y(
-            plainDateToDate(seg.date_range.lower),
-          )} to ${formatDateForA11y(plainDateToDate(seg.date_range.upper))}`;
+      <Show when={rung() >= 1}>
+        <rect
+          class="lod-fade-in"
+          x={parentStartX()}
+          y={bandY()}
+          width={Math.max(0, parentEndX() - parentStartX())}
+          height={bandHeight()}
+          fill={colors.tint}
+          opacity={0.18}
+          rx={2}
+          ry={2}
+          pointer-events="none"
+          aria-hidden="true"
+        />
+      </Show>
 
-          const select = () => props.onSelectId?.(seg.id);
-          const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              select();
-            }
-          };
-
-          return (
-            <g
-              role="listitem"
-              tabindex="0"
-              aria-label={a11yLabel}
-              class={`focus:outline-none cursor-pointer ${styles.bar}`}
-              onClick={select}
-              onKeyDown={handleKeyDown}
-            >
-              <defs>
-                <clipPath id={clipId}>
-                  <rect
-                    x={segX}
-                    y={segY}
-                    width={segWidth}
-                    height={BLOCK_HEIGHT}
-                  />
-                </clipPath>
-              </defs>
+      {/* LOD 1 — density comb: boundary dividers + zebra fill + count badge.
+          The whole band is one click target that opens the parent. */}
+      <Show when={rung() === 1}>
+        <g class="lod-fade-in">
+          <rect
+            role="listitem"
+            tabindex="0"
+            aria-label={`${eventName(props.item)}, ${segCount} entries`}
+            class={`focus:outline-none cursor-pointer ${styles.bar}`}
+            x={parentStartX()}
+            y={bandY()}
+            width={Math.max(0, parentEndX() - parentStartX())}
+            height={bandHeight()}
+            fill="transparent"
+            onClick={() => props.onItemClick?.(props.item)}
+            onKeyDown={(e: KeyboardEvent) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                props.onItemClick?.(props.item);
+              }
+            }}
+          />
+          {/* Zebra — alternating per-segment cells, multiply blend over the band. */}
+          <For each={segments}>
+            {({ segX, segWidth, segY }, i) => (
               <rect
                 x={segX}
                 y={segY}
-                height={BLOCK_HEIGHT}
                 width={segWidth}
+                height={BLOCK_HEIGHT}
                 fill={colors.tint}
-                stroke={isHighlighted ? ACCENT_COLOR : colors.ink}
-                stroke-width={isHighlighted ? 2 : 1}
-                stroke-opacity={isHighlighted ? 1 : 0.35}
-                rx={2}
-                ry={2}
-                class={styles.timelineBar}
-              >
-                <title>{a11yLabel}</title>
-              </rect>
-              <g clip-path={`url(#${clipId})`}>
-                <text
-                  x={segX + LABEL_PADDING}
-                  y={segY + BLOCK_HEIGHT / 2}
-                  dominant-baseline="middle"
-                  font-family="var(--font-sans)"
-                  font-size="13"
-                  font-weight="500"
-                  fill={colors.ink}
-                  transform={`translate(${segX + LABEL_PADDING}, 0) scale(${props.textScaleX ?? 1}, 1) translate(${-(segX + LABEL_PADDING)}, 0)`}
-                  style={{
-                    "pointer-events": "none",
-                    "letter-spacing": "0.005em",
-                  }}
-                  aria-hidden="true"
+                style={{
+                  "mix-blend-mode": "multiply",
+                  opacity: i() % 2 === 0 ? 0.16 : 0.34,
+                }}
+                pointer-events="none"
+                aria-hidden="true"
+              />
+            )}
+          </For>
+          {/* Hairline boundary dividers at each reign's start (counter-scaled to
+              stay ~1px wide on screen regardless of zoom). */}
+          <For each={segments}>
+            {({ segX }) => (
+              <line
+                x1={segX}
+                x2={segX}
+                y1={bandY()}
+                y2={bandY() + bandHeight()}
+                stroke="var(--color-rule)"
+                stroke-width={scaleX()}
+                pointer-events="none"
+                aria-hidden="true"
+              />
+            )}
+          </For>
+          {/* Count badge — parent name + segment count. */}
+          <text
+            x={parentStartX() + LABEL_PADDING}
+            y={bandY() - 8}
+            font-family="var(--font-display)"
+            font-size="13"
+            font-weight="600"
+            fill="var(--color-ink)"
+            transform={`translate(${parentStartX() + LABEL_PADDING}, 0) scale(${scaleX()}, 1) translate(${-(parentStartX() + LABEL_PADDING)}, 0)`}
+            style={{ "pointer-events": "none" }}
+            aria-hidden="true"
+          >
+            {`${eventName(props.item)} · ${segCount}`}
+          </text>
+        </g>
+      </Show>
+
+      {/* LOD 2+ — individual clickable segments. Labels gate on own width at
+          LOD 2; every segment is labelled at LOD 3. */}
+      <Show when={rung() >= 2}>
+        <g class="lod-fade-in">
+          <For each={segments}>
+            {({ seg, segX, segWidth, segY, label, a11yLabel }) => {
+              const segColors = typeColor([seg.type ?? ""]);
+              const clipId = `clip-seg-${seg.id}`;
+              const isHighlighted = () => props.highlightedPeriodId === seg.id;
+              const showLabel = () =>
+                rung() === 3 || segWidth / scaleX() >= MIN_LABEL_PX;
+
+              const select = () => props.onSelectId?.(seg.id);
+              const handleKeyDown = (e: KeyboardEvent) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  select();
+                }
+              };
+
+              return (
+                <g
+                  role="listitem"
+                  tabindex="0"
+                  aria-label={a11yLabel}
+                  class={`focus:outline-none cursor-pointer ${styles.bar}`}
+                  onClick={select}
+                  onKeyDown={handleKeyDown}
                 >
-                  {label}
-                </text>
-              </g>
-            </g>
-          );
-        }}
-      </For>
+                  <defs>
+                    <clipPath id={clipId}>
+                      <rect
+                        x={segX}
+                        y={segY}
+                        width={segWidth}
+                        height={BLOCK_HEIGHT}
+                      />
+                    </clipPath>
+                  </defs>
+                  <rect
+                    x={segX}
+                    y={segY}
+                    height={BLOCK_HEIGHT}
+                    width={segWidth}
+                    fill={segColors.tint}
+                    stroke={isHighlighted() ? ACCENT_COLOR : segColors.ink}
+                    stroke-width={isHighlighted() ? 2 : 1}
+                    stroke-opacity={isHighlighted() ? 1 : 0.35}
+                    rx={2}
+                    ry={2}
+                    class={styles.timelineBar}
+                  >
+                    <title>{a11yLabel}</title>
+                  </rect>
+                  <Show when={showLabel()}>
+                    <g clip-path={`url(#${clipId})`} class="lod-fade-in">
+                      <text
+                        x={segX + LABEL_PADDING}
+                        y={segY + BLOCK_HEIGHT / 2}
+                        dominant-baseline="middle"
+                        font-family="var(--font-sans)"
+                        font-size="13"
+                        font-weight="500"
+                        fill={segColors.ink}
+                        transform={`translate(${segX + LABEL_PADDING}, 0) scale(${scaleX()}, 1) translate(${-(segX + LABEL_PADDING)}, 0)`}
+                        style={{
+                          "pointer-events": "none",
+                          "letter-spacing": "0.005em",
+                        }}
+                        aria-hidden="true"
+                      >
+                        {label}
+                      </text>
+                    </g>
+                  </Show>
+                </g>
+              );
+            }}
+          </For>
+        </g>
+      </Show>
+
+      {/* Parent bracket (LOD 2–3) — thin top rule spanning the parent's span,
+          with the Fraunces-italic parent name riding just above-left. The Papacy
+          is at base row 0 → SECTION_HEADER_PADDING of clearance above the band. */}
+      <Show when={rung() >= 2}>
+        <g class="lod-fade-in" aria-hidden="true">
+          <line
+            x1={parentStartX()}
+            x2={parentEndX()}
+            y1={bandY() - 6}
+            y2={bandY() - 6}
+            stroke="var(--color-rule)"
+            stroke-width={1}
+            pointer-events="none"
+          />
+          <text
+            x={parentStartX() + LABEL_PADDING}
+            y={bandY() - 10}
+            font-family="var(--font-display)"
+            font-style="italic"
+            font-size="13"
+            fill="var(--color-ink-soft)"
+            transform={`translate(${parentStartX() + LABEL_PADDING}, 0) scale(${scaleX()}, 1) translate(${-(parentStartX() + LABEL_PADDING)}, 0)`}
+            style={{ "pointer-events": "none" }}
+          >
+            {eventName(props.item)}
+          </text>
+        </g>
+      </Show>
     </g>
   );
 }

@@ -31,7 +31,9 @@ export const Route = createFileRoute("/")({
 });
 
 const TOTAL_WIDTH = MIN_TIMELINE_WIDTH;
-const MIN_VIEW_WIDTH = 200;
+// ~28× max zoom (2000 / 70) so the LOD-3 rung (every pope labelled) is actually
+// reachable on screen. See docs/plans/parent-child-semantic-zoom.md §5.1.
+const MIN_VIEW_WIDTH = 70;
 const ZOOM_FACTOR = 1.1;
 
 function clampView(x: number, w: number): [number, number] {

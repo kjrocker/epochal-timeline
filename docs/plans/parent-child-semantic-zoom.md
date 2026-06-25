@@ -12,10 +12,9 @@ session with its own acceptance criteria.
 | --- | --- | --- |
 | **1 — Overlap resolution (data only)** | ✅ **Done** | Committed; no rendering touched. |
 | **2 — Render fully-expanded band (LOD 3, dev-flagged)** | ✅ **Done** | Committed; `EXPANDABLE_BARS` on. |
-| **3 — LOD ladder + transitions** | ◻ Next | This is the next session. |
-| 4 — Deeper zoom | ◻ | |
-| 5 — Manual override + a11y | ◻ | |
-| 6 — Generalize & document | ◻ | |
+| **3 — LOD ladder + transitions (+ zoom bump)** | 🔄 In progress | This session. Absorbed the old "Phase 4 — Deeper zoom": the bump (`MIN_VIEW_WIDTH 200→70`) landed here and its verification is part of Phase 3's acceptance below. |
+| 4 — Manual override + a11y | ◻ | Was Phase 5. |
+| 5 — Generalize & document | ◻ | Was Phase 6. |
 
 **What Phase 1 landed (already on disk — do not rebuild):**
 
@@ -389,8 +388,14 @@ Two consequences that drive the whole design:
    crowd stays unlabeled until you zoom further.
 2. **Fully labelling all 258 popes needs ≈ 28× zoom** (avg ~50 px each). So the feature implies
    **raising the max zoom** — lower `MIN_VIEW_WIDTH` from 200 toward ~70 (or raise `TOTAL_WIDTH`).
-   Pick one in Phase 4; note the trade-offs (axis tick density, counter-scale magnitude, pan
-   sensitivity). Until then the ladder still works — it just tops out at "notable popes labelled."
+   ✅ Done in Phase 3 (`MIN_VIEW_WIDTH 200→70`); note the trade-offs (axis tick density, counter-scale
+   magnitude, pan sensitivity). Until then the ladder still works — it just tops out at "notable popes
+   labelled."
+
+   > **Phase 3 correction:** the table shows ≈50 px/pope at 28×, but §5.2 set LOD-3 entry at ≥60 px —
+   > they can't both hold. Phase 3 lowered `LOD_BREAKPOINTS.individual` to **45** so LOD 3 is reachable
+   > at the chosen max zoom (`MIN_VIEW_WIDTH=70`); finalize this value by eye in Phase 3 (§10). Also note
+   > on-screen px depends on `containerWidth`, so the drawer being open shifts every rung.
 
 ### 5.2 The four rungs
 
@@ -483,7 +488,7 @@ Per `docs/STYLE_GUIDE.md`: no drop shadows, no rotated text, no bright colors, h
   `aria-label` "Pope X, reigned A–B". When collapsed, only the parent is focusable; when expanded,
   children are. Tab order follows chronology. 258 tab stops is a lot — consider making the parent a
   single tab stop that expands, with arrow-key navigation among children (roving tabindex) as a
-  refinement in Phase 5.
+  refinement in Phase 4 (manual override + a11y; formerly Phase 5).
 
 ---
 
@@ -558,7 +563,11 @@ Default to (A). It exploits §3 and avoids the riskiest refactor.
 
 ### 6.4 Zoom range change
 
-Phase 4: lower `MIN_VIEW_WIDTH` (e.g. 200 → ~70) or raise `TOTAL_WIDTH`, to reach the ~28× needed for
+> **Done in Phase 3 (merged from the old Phase 4).** The bump landed — `MIN_VIEW_WIDTH` is now **70**
+> (≈28×) in `routes/index.tsx` — and verifying it / finalizing `LOD_BREAKPOINTS.individual` is part of
+> Phase 3's acceptance (§10). The original rationale is kept below for context.
+
+Originally Phase 4: lower `MIN_VIEW_WIDTH` (e.g. 200 → ~70) or raise `TOTAL_WIDTH`, to reach the ~28× needed for
 full per-pope labelling. Verify: axis tick density still sane (`x.ticks(15/60)`), `textScaleX`
 counter-scaling holds, viewport-slider thumb min-width (`MIN_THUMB_PX=24`) still usable, wheel/pan
 sensitivity acceptable. This is isolated and can land independently.
@@ -609,7 +618,7 @@ sensitivity acceptable. This is isolated and can land independently.
 1. Overlap default strategy → **`midpoint`** (vs start-wins/end-wins). User-tunable regardless.
 2. `MAX_AUTO_RESOLVE` threshold → **2 years**.
 3. Section-height policy → **(A) stable / reserve rows** first; (B) reactive only if needed.
-4. Max-zoom mechanism → **lower `MIN_VIEW_WIDTH`** vs raise `TOTAL_WIDTH` (Phase 4 spike).
+4. Max-zoom mechanism → ✅ **lowered `MIN_VIEW_WIDTH` (200→70)** in Phase 3 (was the Phase 4 spike).
 5. Parent name at LOD 2–3 → **per-band bracket** vs reuse `section-label-overlay`.
 6. Importance signal weighting → **reign length, boosted by has-description/urls**.
 7. Expose `strategy` as a live URL search param? → **defer** (nice-to-have).
@@ -649,20 +658,28 @@ Each phase is independently shippable and testable.
   to a plain bar instead of drawing their lone child. New LOD/geometry constants go in
   `src/components/constants.ts`. **Remove the `EXPANDABLE_BARS` flag and its gate** once the ladder
   lands. Keep policy (A) (stable height) and honor the `getTotalHeight` caveat (§0).
-  *Done when:* the four rungs render at the documented breakpoints with no flicker at boundaries, and
-  labels appear in importance order.
+  **Zoom bump (merged from the old "Phase 4 — Deeper zoom").** The bump lands here too:
+  `MIN_VIEW_WIDTH 200 → 70` (~28×) in `routes/index.tsx`, so LOD 3 is reachable for real. The plan's
+  nominal `individual: 60` breakpoint was unreachable — the verified median reign is ≈2.79 SVG px,
+  which on a ~1280 px container tops out at only ≈50 on-screen px at `viewWidth=70` (the §5.1 table's
+  own 28× row says 49.9 px — the "≥60 px needs 28×" claim was internally inconsistent), so
+  `LOD_BREAKPOINTS.individual` is tuned to **45**; finalize it by eye. **Container-width caveat
+  (accepted, not fixed):** on-screen px = SVG width ÷ `textScaleX` where `textScaleX = viewWidth /
+  containerWidth`, so opening the drawer (−24rem) shrinks every segment ~30% and can drop a rung —
+  "every pope labelled" is a wide-viewport, closed-drawer guarantee; adaptive-to-container zoom is
+  deferred (revisit only if it bites).
+  *Done when:* the four rungs render at the documented breakpoints with no flicker parking on a
+  boundary; labels appear in importance order; LOD 3 is reliably reachable at max zoom with
+  `individual` finalized; clicking a pope opens its drawer; reduced-motion disables the cross-fade; and
+  the new max zoom shows no axis-tick / slider-thumb (`MIN_THUMB_PX=24`) / pan regressions.
 
-- **Phase 4 — Deeper zoom.**
-  Raise max zoom to reach full per-pope labelling; verify axis/slider/counter-scale hold.
-  *Done when:* every pope can be individually labelled at max zoom; no regressions in axis/pan.
-
-- **Phase 5 — Manual override + a11y polish.**
+- **Phase 4 — Manual override + a11y polish.** *(was Phase 5)*
   `auto | forced-open | forced-collapsed` per parent; drawer toggle and/or on-bar affordance; roving
   tabindex for child navigation; anomaly flagging visuals finalized.
   *Done when:* a parent can be pinned open/closed independent of zoom; keyboard nav scales to 258
   children; anomalies are visibly flagged.
 
-- **Phase 6 — Generalize & document.**
+- **Phase 5 — Generalize & document.** *(was Phase 6)*
   Confirm the engine works for Classical Japan / Islamic Golden Age (degrade for <3 children); update
   `docs/STYLE_GUIDE.md` (new patterns) and `src/data/CLAUDE.md`; consider the live-strategy URL param.
 
@@ -679,7 +696,7 @@ Each phase is independently shippable and testable.
 | Expandable bar | `src/components/timeline-bar-section.tsx` | ✅ Phase 2 done — `<ExpandableBar>` (LOD 3 only) + color fix; **Phase 3 adds LOD logic inside it** |
 | Child-click by id | `src/routes/index.tsx`, `timeline-content.tsx`, `timeline-bar-section.tsx` | ✅ Phase 2 done — `onSelectId` threaded end-to-end |
 | LOD/geometry constants | `src/components/constants.ts` | Phase 3 — segPx breakpoints, hysteresis, `MIN_LABEL_PX`, `MIN_CHILDREN_TO_SUBDIVIDE` |
-| Zoom range | `src/routes/index.tsx` (`MIN_VIEW_WIDTH`) and/or `timeline-content.tsx` (`MIN_TIMELINE_WIDTH`) | §6.4 |
+| Zoom range | `src/routes/index.tsx` (`MIN_VIEW_WIDTH`) and/or `timeline-content.tsx` (`MIN_TIMELINE_WIDTH`) | ✅ Phase 3 done — `MIN_VIEW_WIDTH 200→70` (merged from old Phase 4); §6.4 |
 | Reactive height (only if policy B) | `timeline-bar-section.tsx`, `timeline-content.tsx`, `section-label-overlay.tsx`, `routes/index.tsx` | §6.3 |
 | Manual override | `routes/index.tsx` (state map), `period-drawer.tsx` (toggle) | §5.5 |
 | Reuse as-is | `assign-rows.ts`, `plain-date-to-date.ts`, `milestone-lines.tsx` text transform | counter-scale + packing |
