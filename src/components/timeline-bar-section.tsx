@@ -15,7 +15,10 @@ import styles from "./timeline-bar-section.module.css";
 import { eventName, type DatedEvent } from "../data";
 import type { MaterializedChildren } from "../data/expandable";
 import { plainDateToDate } from "../lib/plain-date-to-date";
-import { median, selectLod, type Lod } from "../lib/lod";
+import { applyOverride, median, selectLod, type Lod } from "../lib/lod";
+
+export type { OverrideMode } from "../lib/lod";
+import type { OverrideMode } from "../lib/lod";
 
 export type BarItem = DatedEvent & {
   row: number;
@@ -59,6 +62,7 @@ export const BarSectionRenderer = (props: {
   highlightedPeriodId?: string | null;
   milestones?: DatedEvent[];
   textScaleX?: number;
+  overrides?: Map<string, OverrideMode>;
 }) => {
   return (
     <g role="group" aria-label={`${props.label} region`}>
@@ -119,6 +123,7 @@ export const BarSectionRenderer = (props: {
                 highlightedPeriodId={props.highlightedPeriodId}
                 onItemClick={props.onItemClick}
                 onSelectId={props.onSelectId}
+                override={props.overrides?.get(item.id) ?? "auto"}
               />
             );
           }
@@ -279,6 +284,7 @@ function ExpandableBar(props: {
   highlightedPeriodId?: string | null;
   onItemClick?: (period: BarItem) => void;
   onSelectId?: (id: string) => void;
+  override?: OverrideMode;
 }) {
   const expansion = () => props.item.expansion!;
   const childRowCount = () => expansion().childRowCount;
@@ -311,6 +317,11 @@ function ExpandableBar(props: {
     setRung((r) => selectLod(px, r));
   });
 
+  // The rung actually rendered: the auto rung, adjusted by any manual override.
+  // forced-open pins the band expanded (≥ LOD 1) while still following zoom up,
+  // so labels appear only where they fit ("highest rung that fits").
+  const effectiveRung = (): Lod => applyOverride(rung(), props.override ?? "auto");
+
   const colors = typeColor([props.item.type ?? ""]);
   const segCount = expansion().segments.length;
 
@@ -326,10 +337,16 @@ function ExpandableBar(props: {
     return { seg, segX, segWidth, segY, label, a11yLabel };
   });
 
+  // Roving tabindex (LOD 2+): the band is a single tab stop, and arrow keys walk
+  // the segments in chronological order. `activeIdx` is the one segment carrying
+  // tabindex=0; all others are -1. See docs/plans §5.5.
+  const [activeIdx, setActiveIdx] = createSignal(0);
+  const segRefs: SVGGElement[] = [];
+
   return (
     <g role="group" aria-label={`${eventName(props.item)} region`}>
       {/* LOD 0 — collapsed: today's single parent bar. */}
-      <Show when={rung() === 0}>
+      <Show when={effectiveRung() === 0}>
         <PlainBar
           x={props.x}
           item={props.item}
@@ -342,7 +359,7 @@ function ExpandableBar(props: {
 
       {/* LOD 1+ — subtle backing rect across the parent's own span. Spans only
           the parent range, so sede-vacante gaps between reigns show background. */}
-      <Show when={rung() >= 1}>
+      <Show when={effectiveRung() >= 1}>
         <rect
           class="lod-fade-in"
           x={parentStartX()}
@@ -360,7 +377,7 @@ function ExpandableBar(props: {
 
       {/* LOD 1 — density comb: boundary dividers + zebra fill + count badge.
           The whole band is one click target that opens the parent. */}
-      <Show when={rung() === 1}>
+      <Show when={effectiveRung() === 1}>
         <g class="lod-fade-in">
           <rect
             role="listitem"
@@ -433,31 +450,62 @@ function ExpandableBar(props: {
 
       {/* LOD 2+ — individual clickable segments. Labels gate on own width at
           LOD 2; every segment is labelled at LOD 3. */}
-      <Show when={rung() >= 2}>
+      <Show when={effectiveRung() >= 2}>
         <g class="lod-fade-in">
           <For each={segments}>
-            {({ seg, segX, segWidth, segY, label, a11yLabel }) => {
+            {({ seg, segX, segWidth, segY, label, a11yLabel }, i) => {
               const segColors = typeColor([seg.type ?? ""]);
               const clipId = `clip-seg-${seg.id}`;
               const isHighlighted = () => props.highlightedPeriodId === seg.id;
               const showLabel = () =>
-                rung() === 3 || segWidth / scaleX() >= MIN_LABEL_PX;
+                effectiveRung() === 3 || segWidth / scaleX() >= MIN_LABEL_PX;
+              // Flagged overlap anomalies read as deliberately marked, not a
+              // render bug: a dashed top edge + an a11y suffix conveying it.
+              const segA11y = seg.anomaly
+                ? `${a11yLabel} (overlap anomaly)`
+                : a11yLabel;
 
               const select = () => props.onSelectId?.(seg.id);
               const handleKeyDown = (e: KeyboardEvent) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
                   select();
+                  return;
+                }
+                const last = segments.length - 1;
+                let next: number | null = null;
+                switch (e.key) {
+                  case "ArrowRight":
+                  case "ArrowDown":
+                    next = Math.min(i() + 1, last);
+                    break;
+                  case "ArrowLeft":
+                  case "ArrowUp":
+                    next = Math.max(i() - 1, 0);
+                    break;
+                  case "Home":
+                    next = 0;
+                    break;
+                  case "End":
+                    next = last;
+                    break;
+                }
+                if (next !== null) {
+                  e.preventDefault();
+                  setActiveIdx(next);
+                  segRefs[next]?.focus();
                 }
               };
 
               return (
                 <g
+                  ref={(el) => (segRefs[i()] = el)}
                   role="listitem"
-                  tabindex="0"
-                  aria-label={a11yLabel}
+                  tabindex={activeIdx() === i() ? 0 : -1}
+                  aria-label={segA11y}
                   class={`focus:outline-none cursor-pointer ${styles.bar}`}
                   onClick={select}
+                  onFocus={() => setActiveIdx(i())}
                   onKeyDown={handleKeyDown}
                 >
                   <defs>
@@ -483,8 +531,21 @@ function ExpandableBar(props: {
                     ry={2}
                     class={styles.timelineBar}
                   >
-                    <title>{a11yLabel}</title>
+                    <title>{segA11y}</title>
                   </rect>
+                  <Show when={seg.anomaly}>
+                    <line
+                      x1={segX}
+                      x2={segX + segWidth}
+                      y1={segY}
+                      y2={segY}
+                      stroke="var(--color-rule)"
+                      stroke-dasharray="4 2"
+                      vector-effect="non-scaling-stroke"
+                      pointer-events="none"
+                      aria-hidden="true"
+                    />
+                  </Show>
                   <Show when={showLabel()}>
                     <g clip-path={`url(#${clipId})`} class="lod-fade-in">
                       <text
@@ -516,7 +577,7 @@ function ExpandableBar(props: {
       {/* Parent bracket (LOD 2–3) — thin top rule spanning the parent's span,
           with the Fraunces-italic parent name riding just above-left. The Papacy
           is at base row 0 → SECTION_HEADER_PADDING of clearance above the band. */}
-      <Show when={rung() >= 2}>
+      <Show when={effectiveRung() >= 2}>
         <g class="lod-fade-in" aria-hidden="true">
           <line
             x1={parentStartX()}

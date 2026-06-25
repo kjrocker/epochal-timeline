@@ -12,8 +12,8 @@ session with its own acceptance criteria.
 | --- | --- | --- |
 | **1 — Overlap resolution (data only)** | ✅ **Done** | Committed; no rendering touched. |
 | **2 — Render fully-expanded band (LOD 3, dev-flagged)** | ✅ **Done** | Committed; `EXPANDABLE_BARS` on. |
-| **3 — LOD ladder + transitions (+ zoom bump)** | 🔄 In progress | This session. Absorbed the old "Phase 4 — Deeper zoom": the bump (`MIN_VIEW_WIDTH 200→70`) landed here and its verification is part of Phase 3's acceptance below. |
-| 4 — Manual override + a11y | ◻ | Was Phase 5. |
+| **3 — LOD ladder + transitions (+ zoom bump)** | ✅ **Done** | Committed `316fa03`. Absorbed the old "Phase 4 — Deeper zoom": the bump (`MIN_VIEW_WIDTH 200→70`) landed here. |
+| **4 — Manual override + a11y** | 🔄 In progress | This session. Was Phase 5. Override (auto/forced-open/forced-collapsed), roving tabindex, anomaly dashed edge. |
 | 5 — Generalize & document | ◻ | Was Phase 6. |
 
 **What Phase 1 landed (already on disk — do not rebuild):**

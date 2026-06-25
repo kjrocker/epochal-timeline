@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { median, selectLod } from "./lod";
+import { median, selectLod, applyOverride, type Lod } from "./lod";
 import {
   LOD_BREAKPOINTS,
   LOD_HYSTERESIS,
@@ -111,6 +111,29 @@ describe("MIN_LABEL_PX gate", () => {
     const textScaleX = 2;
     const svgWidth = MIN_LABEL_PX * textScaleX;
     expect(showsLabel(svgWidth, textScaleX)).toBe(true);
+  });
+});
+
+describe("applyOverride", () => {
+  const rungs: Lod[] = [0, 1, 2, 3];
+
+  it("forced-collapsed pins to rung 0 regardless of auto rung", () => {
+    for (const r of rungs) {
+      expect(applyOverride(r, "forced-collapsed")).toBe(0);
+    }
+  });
+
+  it("forced-open never collapses below rung 1 but follows higher rungs", () => {
+    expect(applyOverride(0, "forced-open")).toBe(1);
+    expect(applyOverride(1, "forced-open")).toBe(1);
+    expect(applyOverride(2, "forced-open")).toBe(2);
+    expect(applyOverride(3, "forced-open")).toBe(3);
+  });
+
+  it("auto passes the auto rung through unchanged", () => {
+    for (const r of rungs) {
+      expect(applyOverride(r, "auto")).toBe(r);
+    }
   });
 });
 

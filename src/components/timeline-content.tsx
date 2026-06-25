@@ -8,6 +8,7 @@ import {
   getTotalHeight,
 } from "./timeline-bar-section";
 import type { DatedEvent, EventNode } from "../data";
+import type { OverrideMode } from "./timeline-bar-section";
 import { MilestoneLines } from "./milestone-lines";
 
 interface TimelineProps {
@@ -21,6 +22,7 @@ interface TimelineProps {
   onSelectId?: (id: string) => void;
   highlightedPeriodId?: string | null;
   globalMilestones?: DatedEvent[];
+  overrides?: Map<string, OverrideMode>;
 }
 
 /** Padding between last section and bottom axis */
@@ -126,6 +128,7 @@ export function TimelineContent(props: TimelineProps) {
               highlightedPeriodId={props.highlightedPeriodId}
               milestones={section.milestones}
               textScaleX={scaleX()}
+              overrides={props.overrides}
             />
           );
         }}

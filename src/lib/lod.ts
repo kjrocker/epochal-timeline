@@ -3,6 +3,21 @@ import { LOD_BREAKPOINTS, LOD_HYSTERESIS } from "../components/constants";
 /** Discrete level-of-detail rungs for an expandable band (0 = collapsed). */
 export type Lod = 0 | 1 | 2 | 3;
 
+/**
+ * Per-parent manual override of the zoom-driven rung. `auto` defers to the
+ * hysteresis ladder; `forced-collapsed` pins the band to LOD 0; `forced-open`
+ * keeps it expanded (never collapses) but lets the auto rung keep climbing so
+ * labels still reveal only where they fit — "highest rung that fits".
+ */
+export type OverrideMode = "auto" | "forced-open" | "forced-collapsed";
+
+/** Apply a manual override on top of the auto (zoom-driven) rung. Pure. */
+export function applyOverride(autoRung: Lod, override: OverrideMode): Lod {
+  if (override === "forced-collapsed") return 0;
+  if (override === "forced-open") return Math.max(1, autoRung) as Lod;
+  return autoRung;
+}
+
 /** Median of a list of numbers (0 for an empty list). Mutates nothing. */
 export function median(nums: number[]): number {
   if (nums.length === 0) return 0;

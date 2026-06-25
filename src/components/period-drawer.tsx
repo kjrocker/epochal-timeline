@@ -16,7 +16,8 @@ import {
 } from "../data";
 import { Temporal } from "@js-temporal/polyfill";
 import { plainDateToDate } from "../lib/plain-date-to-date";
-import { TYPE_COLORS } from "./constants";
+import { MIN_CHILDREN_TO_SUBDIVIDE, TYPE_COLORS } from "./constants";
+import type { OverrideMode } from "./timeline-bar-section";
 
 const getStart = (p: DatedEvent): Date => plainDateToDate(p.date_range.lower);
 const getEnd = (p: DatedEvent): Date => plainDateToDate(p.date_range.upper);
@@ -117,6 +118,66 @@ function NavTag(props: {
   );
 }
 
+/**
+ * A 3-state segmented control for a parent's expansion override:
+ * Auto · Show · Hide → "auto" | "forced-open" | "forced-collapsed".
+ */
+function ExpansionToggle(props: {
+  value: OverrideMode;
+  onChange: (m: OverrideMode) => void;
+}) {
+  const options: { mode: OverrideMode; label: string }[] = [
+    { mode: "auto", label: "Auto" },
+    { mode: "forced-open", label: "Show" },
+    { mode: "forced-collapsed", label: "Hide" },
+  ];
+  return (
+    <div role="group" aria-label="Expansion" class="flex items-center gap-0.5">
+      <For each={options}>
+        {(opt) => {
+          const active = () => props.value === opt.mode;
+          return (
+            <button
+              type="button"
+              aria-pressed={active()}
+              class="text-xs transition-colors cursor-pointer focus:outline-none"
+              style={{
+                "font-family": "var(--font-sans)",
+                "font-weight": active() ? "600" : "400",
+                color: active() ? "var(--color-ink)" : "var(--color-ink-soft)",
+                background: "transparent",
+                border: "none",
+                padding: "0.125rem 0.375rem",
+                "border-radius": "2px",
+              }}
+              onMouseOver={(e) => {
+                if (!active())
+                  (e.currentTarget as HTMLButtonElement).style.background =
+                    "var(--color-bone-deep)";
+              }}
+              onMouseOut={(e) =>
+                ((e.currentTarget as HTMLButtonElement).style.background =
+                  "transparent")
+              }
+              onFocus={(e) =>
+                ((e.currentTarget as HTMLButtonElement).style.boxShadow =
+                  "0 0 0 2px var(--color-focus)")
+              }
+              onBlur={(e) =>
+                ((e.currentTarget as HTMLButtonElement).style.boxShadow =
+                  "none")
+              }
+              onClick={() => props.onChange(opt.mode)}
+            >
+              {opt.label}
+            </button>
+          );
+        }}
+      </For>
+    </div>
+  );
+}
+
 interface PeriodDrawerProps {
   period: EventNode | null;
   onClose: () => void;
@@ -124,6 +185,8 @@ interface PeriodDrawerProps {
   eventsById: Map<string, EventNode>;
   onHighlightPeriod?: (id: string | null) => void;
   onItemClick?: (period: EventNode) => void;
+  expansionOverride?: OverrideMode;
+  onSetExpansionOverride?: (m: OverrideMode) => void;
 }
 
 const MS_PER_YEAR = 1000 * 60 * 60 * 24 * 365.25;
@@ -440,9 +503,22 @@ export function PeriodDrawer(props: PeriodDrawerProps) {
                   A full vertical scrollable list (one row per child). */}
               <Show when={childRows().length > 0}>
                 <section>
-                  <h3 class={headingClass} style={headingStyle}>
-                    Sub-events ({childRows().length})
-                  </h3>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <h3 class={headingClass} style={{ ...headingStyle, "margin-bottom": "0" }}>
+                      Sub-events ({childRows().length})
+                    </h3>
+                    <Show
+                      when={
+                        period().layer === 0 &&
+                        childRows().length >= MIN_CHILDREN_TO_SUBDIVIDE
+                      }
+                    >
+                      <ExpansionToggle
+                        value={props.expansionOverride ?? "auto"}
+                        onChange={(m) => props.onSetExpansionOverride?.(m)}
+                      />
+                    </Show>
+                  </div>
                   <div
                     class="flex flex-col overflow-y-auto"
                     style={{ "max-height": "16rem" }}

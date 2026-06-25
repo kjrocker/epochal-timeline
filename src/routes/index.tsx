@@ -15,6 +15,7 @@ import {
 import { getGlobalData, eventName } from "../data";
 import { uniqBy } from "ramda";
 import { BarSection } from "../components/timeline-bar-section";
+import type { OverrideMode } from "../components/timeline-bar-section";
 import type { EventNode, DatedEvent } from "../data";
 import { PeriodDrawer } from "../components/period-drawer";
 import { ViewportSlider } from "../components/viewport-slider";
@@ -52,6 +53,17 @@ function Home() {
   const [viewX, setViewX] = createSignal(0);
   const [viewWidth, setViewWidth] = createSignal(TOTAL_WIDTH);
   const [containerWidth, setContainerWidth] = createSignal(TOTAL_WIDTH);
+  // Per-parent manual expansion override. Sparse: only non-"auto" entries are
+  // stored. Local state — resets on reload, like zoom/pan; not in the URL.
+  const [overrides, setOverrides] = createSignal<Map<string, OverrideMode>>(
+    new Map(),
+  );
+  const setOverride = (id: string, mode: OverrideMode) =>
+    setOverrides((m) => {
+      const next = new Map(m);
+      mode === "auto" ? next.delete(id) : next.set(id, mode); // keep map sparse
+      return next;
+    });
 
   let svgContainerRef!: HTMLDivElement;
 
@@ -190,6 +202,7 @@ function Home() {
                         }
                         highlightedPeriodId={highlightedPeriodId()}
                         globalMilestones={[]}
+                        overrides={overrides()}
                       />
                     </TimelineSVG>
                   </div>
@@ -212,6 +225,11 @@ function Home() {
         eventsById={eventsById()}
         onHighlightPeriod={setHighlightedPeriodId}
         onItemClick={handleItemClick}
+        expansionOverride={overrides().get(selectedPeriod()?.id ?? "") ?? "auto"}
+        onSetExpansionOverride={(m) => {
+          const id = selectedPeriod()?.id;
+          if (id) setOverride(id, m);
+        }}
       />
     </div>
   );
